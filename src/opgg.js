@@ -335,3 +335,64 @@ export async function fetchOpggCounters({ opponentKey, role, staticData }) {
     clearTimeout(timer);
   }
 }
+
+export async function fetchOpggTierList({ role, staticData }) {
+  if (!staticData?.championsList) return {};
+
+  const opggRole = toOpggRole(role);
+  const cacheKey = `tiers_${opggRole}`;
+  const cached = readOpggCache(cacheKey);
+  if (cached) return cached;
+
+  const url = `https://www.op.gg/champions?position=${opggRole}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        Accept: 'text/html',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+      }
+    });
+    if (!res.ok) return {};
+    const html = await res.text();
+    const chunks = extractFlightChunks(html);
+    if (!chunks) return {};
+
+    const slugToChampId = new Map();
+    for (const c of staticData.championsList) {
+      slugToChampId.set(toOpggChampSlug(c.key), c.id);
+    }
+
+    const tiers = {};
+    const rx = /\{"key":"([^"]+)","name":"[^"]+","image_url":"[^"]+","positionName":"([^"]+)","positionWinRate":([0-9.]+),"positionPickRate":([0-9.]+),"positionBanRate":([0-9.]+),"positionRoleRate":([0-9.]+),"positionTierData":\{[^}]+\},"positionTier":(\d+),"positionRank":(\d+)/g;
+    for (const m of chunks.matchAll(rx)) {
+      const slug = toOpggChampSlug(m[1]);
+      const championId = slugToChampId.get(slug);
+      if (!championId) continue;
+
+      const tier = Number(m[7]);
+      const rank = Number(m[8]);
+      tiers[championId] = {
+        championId,
+        tier,
+        tierLabel: tier === 0 ? 'OP' : `T${tier}`,
+        rank,
+        winRate: Math.round(Number(m[3]) * 10) / 10,
+        pickRate: Math.round(Number(m[4]) * 10) / 10,
+        banRate: Math.round(Number(m[5]) * 10) / 10
+      };
+    }
+
+    if (Object.keys(tiers).length > 0) {
+      writeOpggCache(cacheKey, tiers);
+    }
+    return tiers;
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}

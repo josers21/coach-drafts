@@ -23,7 +23,7 @@ import {
 } from './src/lcu.js';
 import { recommendPicks } from './src/recommender.js';
 import { resolveBuild } from './src/builds.js';
-import { fetchOpggMatchupBuild, fetchOpggCounters } from './src/opgg.js';
+import { fetchOpggMatchupBuild, fetchOpggCounters, fetchOpggTierList } from './src/opgg.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -278,9 +278,10 @@ async function handleApi(req, res, url) {
     const role = body.role || 'MIDDLE';
     const opponentId = Number(body.opponentId || 0);
     const opp = opponentId ? staticData.championsById[opponentId] : null;
-    const opggCounters = opp
-      ? await fetchOpggCounters({ opponentKey: opp.key, role, staticData })
-      : {};
+    const [opggCounters, opggTiers] = await Promise.all([
+      opp ? fetchOpggCounters({ opponentKey: opp.key, role, staticData }) : Promise.resolve({}),
+      fetchOpggTierList({ role, staticData })
+    ]);
 
     const result = recommendPicks({
       role,
@@ -294,6 +295,7 @@ async function handleApi(req, res, url) {
       settings,
       customBuilds,
       opggCounters,
+      opggTiers,
       staticData
     });
     return sendJson(res, 200, result);

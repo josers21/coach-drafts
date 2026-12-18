@@ -266,9 +266,10 @@ function renderRecommendations(data) {
     : (mode === 'tryhard'
         ? 'Priorizando tu maestría + balance de equipo + matchup'
         : 'Más variedad: prioriza encaje de draft y campeones para probar');
-  $('recsSubtitle').textContent = (data.hasRealMatchupData && opp)
-    ? `${baseSub} · Con %WR real de OP.GG vs ${opp.name}`
-    : baseSub;
+  const subParts = [baseSub];
+  if (data.hasOpggTiers) subParts.push('Tier OP.GG');
+  if (data.hasRealMatchupData && opp) subParts.push(`%WR real vs ${opp.name}`);
+  $('recsSubtitle').textContent = subParts.join(' · ');
 
   if (!data.recommendations || data.recommendations.length === 0) {
     list.innerHTML = '<div class="empty-state">No hay recomendaciones disponibles.</div>';
@@ -282,6 +283,12 @@ function renderRecommendations(data) {
     const isPinned = mode === 'tryhard' ? rec.isMain : rec.isWantTry;
     const pinTitle = mode === 'tryhard' ? 'Marcar como Main (Tryhard)' : 'Marcar en "Quiero probar" (Variado)';
 
+    let tierBadge = '';
+    if (rec.opggTierLabel) {
+      const tierTip = `OP.GG #${rec.opggRank} (${rec.opggTierWinRate}% WR global)`;
+      tierBadge = `<span class="tier-pill tier-${rec.opggTier}" title="${tierTip}">${rec.opggTierLabel}</span>`;
+    }
+
     let wrBadge = '';
     if (rec.matchupWinRate !== null && rec.matchupWinRate !== undefined) {
       const wrCls = rec.matchupWinRate >= 51 ? 'good' : (rec.matchupWinRate <= 47.5 ? 'bad' : 'warn');
@@ -294,6 +301,7 @@ function renderRecommendations(data) {
       <div class="rec-main">
         <div class="rec-top">
           <span class="rec-name">${rec.name}</span>
+          ${tierBadge}
           <span class="mastery-badge">${ptsText}</span>
           ${wrBadge}
           ${rec.hasCustomBuild ? '<span class="reason-tag accent">Preset OTP</span>' : ''}

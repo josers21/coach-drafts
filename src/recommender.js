@@ -85,12 +85,14 @@ export function recommendPicks({
   settings = {},
   customBuilds = {},
   opggCounters = {},
+  opggTiers = {},
   staticData
 }) {
   if (!staticData?.championsList) {
     return {
       teamSummary: summarizeTeam([], staticData || { championsById: {} }),
       hasRealMatchupData: false,
+      hasOpggTiers: false,
       recommendations: []
     };
   }
@@ -113,6 +115,7 @@ export function recommendPicks({
   const enemyChamps = enemyIds.map((id) => staticData.championsById[id]).filter(Boolean);
   const laneOpponent = opponentId ? staticData.championsById[Number(opponentId)] : null;
   const hasRealMatchupData = Boolean(laneOpponent && Object.keys(opggCounters || {}).length > 0);
+  const hasOpggTiers = Object.keys(opggTiers || {}).length > 0;
 
   const hasMasteryData = Object.keys(masteries || {}).length > 0;
   const topMasteryIds = new Set(
@@ -132,23 +135,36 @@ export function recommendPicks({
 
   const isTryhard = mode !== 'variado';
   const useMasteries = settings?.useMasteries !== false;
-  const weights = !useMasteries
-    ? (hasRealMatchupData
-        ? { mastery: 0, matchup: 0.62, comp: 0.38 }
-        : { mastery: 0, matchup: 0.42, comp: 0.58 })
-    : (hasRealMatchupData
-        ? (isTryhard
-            ? { mastery: 0.36, matchup: 0.40, comp: 0.24 }
-            : { mastery: 0.08, matchup: 0.57, comp: 0.35 })
+  const weights = hasOpggTiers
+    ? (!useMasteries
+        ? (hasRealMatchupData
+            ? { mastery: 0, matchup: 0.46, tier: 0.24, comp: 0.30 }
+            : { mastery: 0, matchup: 0.22, tier: 0.40, comp: 0.38 })
         : (isTryhard
-            ? { mastery: 0.46, matchup: 0.22, comp: 0.32 }
-            : { mastery: 0.10, matchup: 0.40, comp: 0.50 }));
+            ? (hasRealMatchupData
+                ? { mastery: 0.32, matchup: 0.34, tier: 0.16, comp: 0.18 }
+                : { mastery: 0.38, matchup: 0.14, tier: 0.24, comp: 0.24 })
+            : (hasRealMatchupData
+                ? { mastery: 0.06, matchup: 0.44, tier: 0.24, comp: 0.26 }
+                : { mastery: 0.08, matchup: 0.22, tier: 0.38, comp: 0.32 })))
+    : (!useMasteries
+        ? (hasRealMatchupData
+            ? { mastery: 0, matchup: 0.62, tier: 0, comp: 0.38 }
+            : { mastery: 0, matchup: 0.42, tier: 0, comp: 0.58 })
+        : (hasRealMatchupData
+            ? (isTryhard
+                ? { mastery: 0.36, matchup: 0.40, tier: 0, comp: 0.24 }
+                : { mastery: 0.08, matchup: 0.57, tier: 0, comp: 0.35 })
+            : (isTryhard
+                ? { mastery: 0.46, matchup: 0.22, tier: 0, comp: 0.32 }
+                : { mastery: 0.10, matchup: 0.40, tier: 0, comp: 0.50 })));
 
   const candidates = staticData.championsList.filter((champ) => {
     if (blockedIds.has(champ.id)) return false;
     const inRole = champ.positions.includes(normalizedRole);
+    const inOpgg = Boolean(opggTiers?.[champ.id]);
     const inUserLists = pinnedMains.has(champ.id) || wantToTry.has(champ.id);
-    return inRole || inUserLists;
+    return inRole || inOpgg || inUserLists;
   });
 
   const scored = candidates.map((champ) => {
@@ -302,10 +318,32 @@ export function recommendPicks({
 
     matchupScore = Math.max(0, Math.min(100, matchupScore));
 
+    // 4. OP.GG Tier score (0-100)
+    const tierEntry = hasOpggTiers ? opggTiers?.[champ.id] : null;
+    let tierScore = 50;
+    if (hasOpggTiers) {
+      if (tierEntry) {
+        const baseByTier = { 0: 96, 1: 86, 2: 72, 3: 56, 4: 38, 5: 20 };
+        const base = baseByTier[tierEntry.tier] ?? 50;
+        const wrAdj = Math.max(-6, Math.min(6, (tierEntry.winRate - 50) * 1.5));
+        tierScore = Math.max(0, Math.min(100, base + wrAdj));
+        if (tierEntry.tier === 0) {
+          reasons.push({ text: 'OP en OP.GG', tone: 'good' });
+        } else if (tierEntry.tier === 1) {
+          reasons.push({ text: 'Tier 1 en OP.GG', tone: 'good' });
+        } else if (tierEntry.tier === 5) {
+          reasons.push({ text: 'Tier 5 (flojo en el parche)', tone: 'warn' });
+        }
+      } else {
+        tierScore = (isMain || isWantTry) ? 45 : 22;
+      }
+    }
+
     let total = Math.round(
       masteryScore * weights.mastery +
       compScore * weights.comp +
-      matchupScore * weights.matchup -
+      matchupScore * weights.matchup +
+      tierScore * weights.tier -
       hardCounterPenalty
     );
 
@@ -331,6 +369,10 @@ export function recommendPicks({
       roles: champ.roles,
       matchupWinRate: hasCounterWr ? counterEntry.champWinRate : null,
       matchupGames: hasCounterWr ? counterEntry.play : 0,
+      opggTier: tierEntry ? tierEntry.tier : null,
+      opggTierLabel: tierEntry ? tierEntry.tierLabel : null,
+      opggRank: tierEntry ? tierEntry.rank : null,
+      opggTierWinRate: tierEntry ? tierEntry.winRate : null,
       hasCustomBuild: Boolean(
         (laneOpponent && customBuilds?.[`${champ.id}:${laneOpponent.id}`]) ||
         customBuilds?.[`${champ.id}:ANY`]
@@ -346,6 +388,7 @@ export function recommendPicks({
     mode: isTryhard ? 'tryhard' : 'variado',
     useMasteries,
     hasRealMatchupData,
+    hasOpggTiers,
     teamSummary: allySummary,
     recommendations: scored.slice(0, 12)
   };

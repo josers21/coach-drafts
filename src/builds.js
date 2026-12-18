@@ -331,7 +331,9 @@ export function resolveBuild({
   }
 
   const effectiveRole = normRole || champ.positions[0] || 'MIDDLE';
-  const oneTricksUrl = `https://www.onetricks.gg/champions/builds/${encodeURIComponent(champ.key)}`;
+  const toOneTricksKey = (k) => (k === 'MonkeyKing' ? 'Wukong' : k);
+  const oneTricksBase = `https://www.onetricks.gg/champions/builds/${encodeURIComponent(toOneTricksKey(champ.key))}`;
+  const oneTricksUrl = opp ? `${oneTricksBase}?matchup=${encodeURIComponent(toOneTricksKey(opp.key))}` : oneTricksBase;
   const opggUrl = opggBuild?.url || buildOpggUrl(champ.key, effectiveRole, opp?.key || '');
 
   return {
