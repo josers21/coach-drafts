@@ -1,0 +1,9 @@
+{
+  "name": "lol-draft-coach",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ultra-lightweight Summoner's Rift Draft Coach, Rune & Matchup Item-Set Auto-Applier",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoLApp — Draft Coach</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">L</div>
+      <div>
+        <h1>LoLApp <span class="sub-tag">Grieta del Invocador</span></h1>
+        <div class="meta-line">
+          <span id="patchBadge" class="pill pill-muted">Parche ...</span>
+          <span id="ramBadge" class="pill pill-muted">-- MB</span>
+          <span id="lcuBadge" class="pill pill-offline">Cliente LoL cerrado — Modo Simulador</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="mode-switch" role="group" aria-label="Modo de recomendación">
+        <button id="btnModeTryhard" class="mode-btn active" type="button">🔥 Tryhard</button>
+        <button id="btnModeVariado" class="mode-btn" type="button">🎲 Variado</button>
+      </div>
+
+      <label class="toggle-chip" title="Tener en cuenta tu maestría de campeón en las recomendaciones">
+        <input id="chkUseMasteries" type="checkbox" checked />
+        <span class="toggle-track"></span>
+        <span>Usar maestrías</span>
+      </label>
+
+      <label class="toggle-chip" title="Importar runas automáticamente al fijar campeón">
+        <input id="chkAutoRunes" type="checkbox" checked />
+        <span class="toggle-track"></span>
+        <span>Auto-runas</span>
+      </label>
+
+      <label class="toggle-chip" title="Importar set de objetos del matchup automáticamente al fijar campeón">
+        <input id="chkAutoItems" type="checkbox" checked />
+        <span class="toggle-track"></span>
+        <span>Auto-objetos</span>
+      </label>
+
+      <button id="btnRefreshCache" class="btn btn-ghost btn-sm" type="button" title="Actualizar datos del parche">↻ Parche</button>
+    </div>
+  </header>
+
+  <div id="toastBanner" class="toast hidden"></div>
+
+  <main class="grid-layout">
+    <!-- Columna Izquierda: Draft en Vivo / Simulador -->
+    <section class="panel draft-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Draft de Partida</h2>
+          <span id="draftModeHint" class="hint-text">Simulador libre (se sincroniza al entrar en Champ Select)</span>
+        </div>
+        <button id="btnClearSim" class="btn btn-ghost btn-sm" type="button">Limpiar</button>
+      </div>
+
+      <div class="role-bar" id="roleBar">
+        <button class="role-btn" data-role="TOP" type="button">Top</button>
+        <button class="role-btn" data-role="JUNGLE" type="button">Jungla</button>
+        <button class="role-btn active" data-role="MIDDLE" type="button">Mid</button>
+        <button class="role-btn" data-role="BOTTOM" type="button">ADC</button>
+        <button class="role-btn" data-role="SUPPORT" type="button">Support</button>
+      </div>
+
+      <div class="teams-grid">
+        <div class="team-col">
+          <div class="team-title ally">Tu Equipo</div>
+          <div id="allySlots" class="slots-list"></div>
+        </div>
+        <div class="team-col">
+          <div class="team-title enemy">Equipo Rival <small>(clic = rival de línea)</small></div>
+          <div id="enemySlots" class="slots-list"></div>
+        </div>
+      </div>
+
+      <div class="bans-box">
+        <div class="bans-header">
+          <span>Bans</span>
+          <button id="btnAddBan" class="btn btn-ghost btn-xs" type="button">+ Añadir ban</button>
+        </div>
+        <div id="bansList" class="bans-list"></div>
+      </div>
+
+      <div id="teamSummaryBox" class="summary-box"></div>
+    </section>
+
+    <!-- Columna Central: Picks Recomendados -->
+    <section class="panel recs-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="recsTitle">Picks Recomendados — Tryhard</h2>
+          <span id="recsSubtitle" class="hint-text">Priorizando tu maestría + balance de equipo + matchup</span>
+        </div>
+      </div>
+
+      <div id="recsList" class="recs-list"></div>
+    </section>
+
+    <!-- Columna Derecha: Runas y Set de Objetos del Matchup -->
+    <section class="panel build-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="buildTitle">Selecciona un campeón</h2>
+          <span id="buildSubtitle" class="hint-text">Haz clic en cualquier campeón recomendado o de tu slot</span>
+        </div>
+        <div class="build-actions-top">
+          <a id="btnOpgg" class="btn btn-outline btn-sm disabled" href="#" target="_blank" rel="noopener noreferrer">OP.GG ↗</a>
+          <a id="btnOneTricks" class="btn btn-ghost btn-sm disabled" href="#" target="_blank" rel="noopener noreferrer">OneTricks.gg ↗</a>
+          <button id="btnOpenPresetModal" class="btn btn-ghost btn-sm" type="button" disabled>★ Guardar Preset OTP</button>
+        </div>
+      </div>
+
+      <div id="buildEmpty" class="empty-state">
+        Elige un campeón de la lista recomendada (o fija uno en tu slot) para ver sus runas y set de objetos adaptado al rival.
+      </div>
+
+      <div id="buildContent" class="build-content hidden">
+        <div class="subcard">
+          <div class="subcard-header">
+            <div class="rune-tabs" id="runeTabs"></div>
+            <button id="btnApplyRunes" class="btn btn-primary btn-sm" type="button">Aplicar Runas</button>
+          </div>
+          <div id="runeStatsLine" class="rune-stats-line hidden"></div>
+          <div id="runesDisplay" class="runes-display"></div>
+          <div id="shardTip" class="shard-tip hidden"></div>
+        </div>
+
+        <div class="subcard">
+          <div class="subcard-header">
+            <div>
+              <strong>Set de Objetos (Matchup)</strong>
+              <span id="itemsSourceBadge" class="badge-inline"></span>
+            </div>
+            <button id="btnApplyItems" class="btn btn-primary btn-sm" type="button">Aplicar Set a Tienda</button>
+          </div>
+          <div id="itemsDisplay" class="items-display"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Selector de Campeón -->
+  <div id="champPickerModal" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="pickerTitle">Elegir campeón</h3>
+        <button id="btnClosePicker" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <input id="pickerSearch" class="search-input" type="text" placeholder="Buscar campeón..." autocomplete="off" />
+      <div id="pickerGrid" class="picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Editor de Preset OTP (OneTricks.gg) -->
+  <div id="presetModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="presetModalTitle">Guardar Preset OTP</h3>
+          <span class="hint-text">Copia aquí tu página exacta de OneTricks.gg para que LoLApp la auto-aplique en este matchup</span>
+        </div>
+        <button id="btnClosePreset" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+
+      <div class="preset-form">
+        <div class="preset-row-top">
+          <label class="field-group">
+            <span>Alcance del preset</span>
+            <select id="presetScope">
+              <option value="matchup">Solo este matchup específico</option>
+              <option value="general">General para este campeón (cualquier rival)</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span>Nombre en el cliente</span>
+            <input id="presetName" type="text" maxlength="48" />
+          </label>
+        </div>
+
+        <div class="preset-columns">
+          <div class="preset-col">
+            <h4>Runas</h4>
+            <div class="tree-selects">
+              <select id="presetPrimaryTree"></select>
+              <select id="presetSubTree"></select>
+            </div>
+            <div id="presetPrimarySlots" class="rune-picker-slots"></div>
+            <div id="presetSubSlots" class="rune-picker-slots"></div>
+            <div id="presetShardSlots" class="rune-picker-slots"></div>
+          </div>
+
+          <div class="preset-col">
+            <h4>Set de Objetos</h4>
+            <div class="item-block-tabs" id="presetBlockTabs">
+              <button type="button" class="tab-btn active" data-block="0">Iniciales</button>
+              <button type="button" class="tab-btn" data-block="1">Botas</button>
+              <button type="button" class="tab-btn" data-block="2">Core</button>
+              <button type="button" class="tab-btn" data-block="3">Situacionales</button>
+            </div>
+            <div id="presetSelectedItems" class="preset-selected-items"></div>
+            <input id="presetItemSearch" class="search-input" type="text" placeholder="Buscar objeto para añadir..." autocomplete="off" />
+            <div id="presetItemCatalog" class="item-catalog-grid"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnDeletePreset" class="btn btn-danger btn-sm hidden" type="button">Borrar preset guardado</button>
+          <div class="spacer"></div>
+          <button id="btnCancelPreset" class="btn btn-ghost btn-sm" type="button">Cancelar</button>
+          <button id="btnSavePreset" class="btn btn-primary btn-sm" type="button">Guardar Preset OTP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
