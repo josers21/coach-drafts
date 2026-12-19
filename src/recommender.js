@@ -359,7 +359,16 @@ export function recommendPicks({
       championId: champ.id,
       key: champ.key,
       name: champ.name,
+      title: champ.title || '',
       iconUrl: champ.iconUrl,
+      splashUrl: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${champ.key}_0.jpg`,
+      loadingUrl: `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champ.key}_0.jpg`,
+      subScores: {
+        matchup: Math.round(matchupScore),
+        comp: Math.round(compScore),
+        tier: Math.round(tierScore),
+        mastery: Math.round(masteryScore)
+      },
       score: Math.max(1, Math.min(99, total)),
       masteryLevel: lvl,
       masteryPoints: pts,

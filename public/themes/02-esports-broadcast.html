@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · LEC / Worlds Broadcast — Coach Drafts</title>
+<style>
+  :root{
+    --bg:#06070b;--panel:#101219;--card:#151822;--line:#232838;
+    --blue:#00a8ff;--red:#ff2854;--gold:#ffd60a;--good:#00e08a;--white:#f8fafc;--muted:#8d95aa;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--white);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding-bottom:76px;
+    background:
+      radial-gradient(ellipse 50% 35% at 15% 0%,rgba(0,168,255,.15),transparent 70%),
+      radial-gradient(ellipse 50% 35% at 85% 0%,rgba(255,40,84,.14),transparent 70%),
+      var(--bg);
+  }
+  /* Stage top bar */
+  .bcast-top{background:#040508;border-bottom:2px solid #1f2433;padding:9px 22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  .bcast-brand{display:flex;align-items:center;gap:10px;text-transform:uppercase;font-weight:900;letter-spacing:1.2px;font-size:14.5px}
+  .live-badge{background:var(--red);color:#fff;font-size:10px;padding:3px 9px;transform:skewX(-10deg);letter-spacing:1px;display:inline-flex;align-items:center;gap:5px}
+  .live-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .seg{display:flex;border:1px solid #2b3246;background:#0d0f16}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.6px;cursor:pointer}
+  .seg button.active{background:var(--blue);color:#04121c}
+  .chk{font-size:10.5px;font-weight:800;text-transform:uppercase;color:#d6dce8;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;background:#0e1018;border:1px solid #2b3246;cursor:pointer}
+  .chk input{accent-color:var(--blue);margin:0}
+
+  /* Broadcast Draft Wing Strip */
+  .draft-stage{
+    display:grid;grid-template-columns:1fr 140px 1fr;gap:10px;align-items:center;padding:12px 22px;
+    background:linear-gradient(90deg,rgba(0,168,255,.18) 0%,rgba(11,13,19,.92) 40%,rgba(11,13,19,.92) 60%,rgba(255,40,84,.18) 100%);
+    border-bottom:2px solid #222736;
+  }
+  @media(max-width:980px){.draft-stage{grid-template-columns:1fr;text-align:center}}
+  .wing{display:flex;flex-direction:column;gap:6px}
+  .wing.right{align-items:flex-end}
+  .team-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .b-slot{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px}
+  .b-slot img{width:48px;height:48px;object-fit:cover;border:2px solid var(--blue);transform:skewX(-6deg);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .wing.right .b-slot img{border-color:var(--red)}
+  .b-slot.me img{border-color:var(--good);box-shadow:0 0 14px rgba(0,224,138,.4)}
+  .b-slot.opp img{border-color:var(--gold);box-shadow:0 0 14px rgba(255,214,10,.45)}
+  .b-slot span{font-size:10px;font-weight:800;text-transform:uppercase;color:#d6dce8;letter-spacing:.4px}
+  .bans-line{display:flex;gap:4px;align-items:center}
+  .bans-line img{width:22px;height:22px;filter:grayscale(1) brightness(.8);border:1px solid #394055}
+  .bans-line small{font-size:9.5px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 4px}
+  .center-vs{text-align:center}
+  .center-vs .phase{font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:var(--gold);text-transform:uppercase}
+  .center-vs .vs{font-size:26px;font-weight:900;font-style:italic;letter-spacing:1px;line-height:1}
+  .center-vs .lane{font-size:10px;color:#cbd5e1;font-weight:700;text-transform:uppercase;margin-top:2px}
+
+  /* Main wrapper */
+  .wrap{max-width:1560px;margin:0 auto;padding:16px 22px;display:flex;flex-direction:column;gap:16px}
+  .sec-title{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;border-left:4px solid var(--blue);padding-left:10px}
+  .sec-title.red{border-color:var(--red)}
+  .sec-title.gold{border-color:var(--gold)}
+
+  /* 6 Vertical Stage Loading Cards */
+  .cards-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  @media(max-width:1280px){.cards-row{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:680px){.cards-row{grid-template-columns:repeat(2,1fr)}}
+  .v-card{
+    position:relative;aspect-ratio:308/520;overflow:hidden;border:2px solid #242a3b;cursor:pointer;background:#000;
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .v-card:hover{transform:translateY(-5px);border-color:#fff}
+  .v-card.selected{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 12px 30px rgba(0,168,255,.45)}
+  .v-card.avoid{border-color:rgba(255,40,84,.72)}
+  .v-card img{width:100%;height:100%;object-fit:cover;object-position:center top}
+  .v-sel-bar{position:absolute;top:0;left:0;right:0;height:4px;background:var(--blue);display:none}
+  .v-card.selected .v-sel-bar{display:block}
+  .v-top{position:absolute;top:10px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .skew-pill{background:rgba(4,5,8,.9);color:#fff;font-size:10.5px;font-weight:900;padding:3px 8px;transform:skewX(-10deg);border:1px solid rgba(255,255,255,.22)}
+  .skew-pill.good{background:var(--good);color:#03170e;border:0}
+  .skew-pill.bad{background:var(--red);color:#fff;border:0}
+  .pin-sm{background:rgba(4,5,8,.85);border:1px solid rgba(255,255,255,.28);color:#94a3b8;font-size:12px;padding:2px 6px;cursor:pointer;transform:skewX(-10deg)}
+  .pin-sm.active{background:var(--gold);color:#06070b;border-color:var(--gold)}
+  .avoid-ribbon{position:absolute;top:46%;left:-16px;right:-16px;text-align:center;background:rgba(255,40,84,.92);color:#fff;font-size:10.5px;font-weight:900;letter-spacing:1.2px;padding:4px 0;transform:rotate(-8deg);text-transform:uppercase;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+  .v-bot{position:absolute;inset:auto 0 0 0;padding:30px 10px 10px;background:linear-gradient(0deg,#040508 20%,rgba(4,5,8,.86) 62%,transparent 100%)}
+  .v-name{font-weight:900;font-size:16px;text-transform:uppercase;letter-spacing:.4px}
+  .v-wr{font-size:12px;font-weight:800;color:var(--good);margin:2px 0}
+  .v-wr.bad{color:#ff6b86}
+  .v-sub{font-size:10.5px;color:#cbd5e1}
+  .v-mini-bar{height:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
+  .v-mini-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--good))}
+  .v-mini-bar span.bad{background:var(--red)}
+
+  /* 3-col Broadcast Telemetry Deck */
+  .deck{display:grid;grid-template-columns:280px 1fr 1.1fr;gap:14px}
+  @media(max-width:1100px){.deck{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);padding:14px}
+  .ad-ap-bar{height:10px;display:flex;overflow:hidden;background:#1e2433;margin:10px 0 6px;transform:skewX(-10deg)}
+  .ad-ap-bar .ad{background:var(--red)}
+  .ad-ap-bar .ap{background:var(--blue)}
+  .tel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .tel-stat{background:var(--card);padding:8px;border-left:3px solid var(--blue);font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
+  .tel-stat b{display:block;font-size:18px;color:#fff}
+  .warn-strip{margin-top:10px;padding:7px 9px;background:rgba(255,214,10,.12);border-left:3px solid var(--gold);font-size:11px;color:#fde68a}
+  .rtabs{display:flex;gap:5px;margin:10px 0 8px}
+  .rtabs button{border:1px solid #2b3246;background:var(--card);color:var(--muted);padding:5px 10px;font-size:11px;font-weight:800;text-transform:uppercase;cursor:pointer}
+  .rtabs button.active{border-color:var(--blue);background:rgba(0,168,255,.16);color:#fff}
+  .r-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .r-pill{display:flex;align-items:center;gap:6px;background:#090b10;border:1px solid #262d40;padding:4px 8px;margin-bottom:5px;font-size:11.5px;font-weight:600}
+  .r-pill img{width:23px;height:23px;border-radius:50%}
+  .sh-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .sh-tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#cbd5e1;background:#090b10;padding:3px 7px;border:1px solid #262d40}
+  .sh-tag img{width:14px;height:14px}
+  .it-blk{margin-top:8px}
+  .it-blk .t{font-size:10px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:4px;letter-spacing:.7px}
+  .it-wrap{display:flex;flex-wrap:wrap;gap:6px}
+  .it-box{display:inline-flex;align-items:center;gap:5px;background:#090b10;border-left:3px solid var(--red);padding:4px 8px;font-size:11px;font-weight:600}
+  .it-box img{width:22px;height:22px}
+  .act-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .b-btn{border:0;padding:8px 14px;font-weight:900;font-size:11px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;transform:skewX(-8deg)}
+  .b-btn.blue{background:var(--blue);color:#04121c}
+  .b-btn.red{background:var(--red);color:#fff}
+  .b-btn.ghost{background:#181d2a;color:#cbd5e1;border:1px solid #2e354a;text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="bcast-top">
+  <div class="bcast-brand">
+    <span class="live-badge">LIVE</span>
+    <span>COACH DRAFTS · ESPORTS HUD</span>
+    <span style="color:#8d95aa;font-size:11px;font-weight:700">PATCH 16.24.1 · XLR8#TEN10 · 68 MB</span>
+  </div>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">Tryhard</button><button data-mode="variado">Variado</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</div>
+
+<div id="draftArea" class="draft-stage"></div>
+
+<div class="wrap">
+  <div class="sec-title"><span>Selección Recomendada · Stage Loading Cards</span><span style="font-size:11px;color:#8d95aa;font-weight:600">Clic en cualquier carta o usa ↑/↓</span></div>
+  <div id="champsArea" class="cards-row"></div>
+  <div id="buildArea" class="deck"></div>
+</div>
+
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '02',
+  enableKeyboard: true,
+  renderDraft: function (d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div class="wing"><div class="team-line">' +
+        d.allies.map(function (a) { return '<div class="b-slot ' + (a.isMe ? 'me' : '') + '"><img src="' + a.icon + '"><span>' + a.role + '</span></div>'; }).join('') +
+      '</div><div class="bans-line"><small>BANS</small>' +
+        d.allyBans.map(function (b) { return '<img src="' + b.icon + '" title="' + b.name + '">'; }).join('') +
+      '</div></div>' +
+      '<div class="center-vs"><div class="phase">● BAN & PICK</div><div class="vs">VS</div><div class="lane">TOP vs MALPHITE</div></div>' +
+      '<div class="wing right"><div class="team-line">' +
+        d.enemies.map(function (e) { return '<div class="b-slot ' + (e.isOpp ? 'opp' : '') + '"><img src="' + e.icon + '"><span>' + (e.isOpp ? '🎯 ' : '') + e.role + '</span></div>'; }).join('') +
+      '</div><div class="bans-line">' +
+        d.enemyBans.map(function (b) { return '<img src="' + b.icon + '" title="' + b.name + '">'; }).join('') +
+        '<small>BANS</small></div></div>';
+  },
+  renderChampions: function (picks, state, onSelect, actions) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML = picks.map(function (p, i) {
+      var bad = p.wrVsOpp < 47.5;
+      return '<div class="v-card ' + (state.selectedId === p.id ? 'selected' : '') + ' ' + (bad ? 'avoid' : '') + '" data-cid="' + p.id + '">' +
+        '<div class="v-sel-bar"></div>' +
+        '<img src="' + p.loading + '" alt="' + p.name + '">' +
+        '<div class="v-top">' +
+          '<span class="skew-pill">#' + (i + 1) + ' ' + p.tierLabel + '</span>' +
+          '<div style="display:flex;gap:4px;align-items:center">' +
+            '<button class="pin-sm ' + (p.isMain ? 'active' : '') + '" data-pin="' + p.id + '" title="Fijar Main">' + (p.isMain ? '★' : '☆') + '</button>' +
+            '<span class="skew-pill ' + (bad ? 'bad' : 'good') + '">' + p.score + '</span>' +
+          '</div>' +
+        '</div>' +
+        (bad ? '<div class="avoid-ribbon">AVOID · ' + p.wrVsOpp.toFixed(1) + '% WR</div>' : '') +
+        '<div class="v-bot">' +
+          '<div class="v-name">' + p.name + '</div>' +
+          '<div class="v-wr ' + (bad ? 'bad' : '') + '">' + p.wrVsOpp.toFixed(1) + '% WR vs Malphite</div>' +
+          '<div class="v-sub">M' + p.masteryLvl + ' · ' + p.masteryPts + ' · ' + p.damage + '</div>' +
+          '<div class="v-mini-bar"><span class="' + (bad ? 'bad' : '') + '" style="width:' + p.score + '%"></span></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    box.querySelectorAll('[data-pin]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        actions.toggleMain(Number(btn.getAttribute('data-pin')));
+      });
+    });
+    box.querySelectorAll('[data-cid]').forEach(function (el) {
+      el.addEventListener('click', function () { onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function (p, d, state, actions) {
+    var totalDmg = Math.max(1, d.summary.ad + d.summary.ap);
+    var adPct = Math.round((d.summary.ad / totalDmg) * 100);
+    var rPage = p.runePages[state.selectedRuneTab] || p.runePages[0];
+    document.getElementById('buildArea').innerHTML =
+      '<div class="panel">' +
+        '<div class="sec-title gold"><span>Comp Telemetry</span></div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:10px"><span style="color:var(--red)">AD: ' + d.summary.ad + ' (' + adPct + '%)</span><span style="color:var(--blue)">AP: ' + d.summary.ap + ' (' + (100 - adPct) + '%)</span></div>' +
+        '<div class="ad-ap-bar"><div class="ad" style="width:' + adPct + '%"></div><div class="ap" style="width:' + (100 - adPct) + '%"></div></div>' +
+        '<div class="tel-grid">' +
+          '<div class="tel-stat"><b>' + d.summary.frontline + '</b>Frontline</div>' +
+          '<div class="tel-stat" style="border-color:var(--good)"><b>' + d.summary.cc + '</b>CC / Engage</div>' +
+        '</div>' +
+        '<div class="warn-strip">⚠ ' + d.summary.warning + '</div>' +
+        '<div class="act-bar"><a class="b-btn ghost" href="' + p.opggUrl + '" target="_blank" rel="noopener">OP.GG ↗</a><a class="b-btn ghost" href="' + p.oneTricksUrl + '" target="_blank" rel="noopener">OneTricks ↗</a></div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="sec-title"><span>Runas · ' + p.name + '</span><span style="color:var(--good);font-size:10.5px">' + rPage.source + '</span></div>' +
+        '<div class="rtabs">' + p.runePages.map(function (rp, idx) {
+          return '<button class="' + (idx === state.selectedRuneTab ? 'active' : '') + '" data-rtab="' + idx + '">' + rp.label + '</button>';
+        }).join('') + '</div>' +
+        '<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">' + rPage.stats + '</div>' +
+        '<div class="r-cols">' +
+          '<div>' + rPage.primary.map(function (r) { return '<div class="r-pill"><img src="' + r.icon + '"><span>' + r.name + '</span></div>'; }).join('') + '</div>' +
+          '<div>' + rPage.secondary.map(function (r) { return '<div class="r-pill"><img src="' + r.icon + '"><span>' + r.name + '</span></div>'; }).join('') + '</div>' +
+        '</div>' +
+        '<div class="sh-line">' + rPage.shards.map(function (s) { return '<span class="sh-tag"><img src="' + s.icon + '">' + s.name + '</span>'; }).join('') + '</div>' +
+        '<div class="act-bar"><button class="b-btn blue" id="btnAR">Aplicar Runas</button></div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="sec-title red"><span>Set de Objetos · OP.GG</span><span style="font-size:10.5px;color:var(--muted)">' + p.name + ' vs Malphite</span></div>' +
+        p.items.map(function (g) {
+          return '<div class="it-blk"><div class="t">' + g.title + '</div><div class="it-wrap">' +
+            g.list.map(function (it) { return '<span class="it-box"><img src="' + it.icon + '">' + it.name + '</span>'; }).join('') +
+          '</div></div>';
+        }).join('') +
+        '<div class="act-bar"><button class="b-btn red" id="btnAI">Aplicar Set a Tienda</button></div>' +
+      '</div>';
+
+    document.querySelectorAll('[data-rtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () { actions.selectRuneTab(Number(btn.getAttribute('data-rtab'))); });
+    });
+    document.getElementById('btnAR').addEventListener('click', function () { actions.applyRunes(p.name); });
+    document.getElementById('btnAI').addEventListener('click', function () { actions.applyItems(p.name); });
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · Retro Terminal CRT — Coach Drafts</title>
+<style>
+  :root{
+    --bg:#050906;--panel:#08100a;--fg:#38ff7a;--cyan:#3ee8ff;--amber:#ffb703;
+    --red:#ff4d5a;--dim:#23753f;--border:#1a4f2b;--sel:#102917;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--fg);font-family:'Cascadia Mono','Consolas','Courier New',monospace;
+    font-size:12.5px;min-height:100vh;padding:12px 18px 76px;
+    background:
+      repeating-linear-gradient(0deg,rgba(56,255,122,.028) 0,rgba(56,255,122,.028) 1px,transparent 1px,transparent 3px),
+      radial-gradient(ellipse at center,rgba(20,70,35,.18),transparent 70%),
+      var(--bg);
+  }
+  .tmux-top{
+    max-width:1540px;margin:0 auto 10px;border:1px solid var(--border);background:#0c1e12;
+    padding:7px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;
+  }
+  .tmux-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700}
+  .badge-inv{background:var(--fg);color:#041208;padding:2px 7px;font-weight:900}
+  .badge-cy{color:var(--cyan)}
+  .badge-am{color:var(--amber)}
+  .controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  button.tbtn{font-family:inherit;background:#07120a;color:var(--fg);border:1px solid var(--border);padding:4px 9px;cursor:pointer;font-size:11.5px}
+  button.tbtn.active{background:var(--fg);color:#041208;font-weight:800}
+  label.tchk{border:1px solid var(--border);padding:4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;background:#07120a}
+  label.tchk input{accent-color:var(--fg);margin:0}
+
+  .grid{max-width:1540px;margin:0 auto;display:grid;grid-template-columns:1fr 395px;gap:12px;align-items:start}
+  @media(max-width:1120px){.grid{grid-template-columns:1fr}}
+  .box{border:1px solid var(--border);background:var(--panel);padding:12px 14px;box-shadow:inset 0 0 28px rgba(56,255,122,.035)}
+  .pane-title{color:var(--amber);font-weight:700;margin-bottom:8px;padding-bottom:5px;border-bottom:1px dashed var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+
+  /* Draft diagnostics */
+  .draft-diag{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 10px;margin-bottom:10px;border:1px solid var(--border);background:#040805;font-size:11.5px}
+  @media(max-width:720px){.draft-diag{grid-template-columns:1fr}}
+  .team-tbl-hd{color:var(--cyan);font-weight:700;margin-bottom:4px}
+  .team-tbl-hd.en{color:var(--red)}
+  .tm-row{display:flex;align-items:center;gap:6px;padding:2px 0}
+  .tm-row img{width:18px;height:18px;border:1px solid var(--border)}
+  .diag-foot{grid-column:1/-1;border-top:1px dashed var(--border);padding-top:6px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--amber)}
+
+  /* TUI Champion Table */
+  .tui-hd,.tui-row{
+    display:grid;
+    grid-template-columns:22px 26px 32px 124px 46px 76px 76px 78px 136px 34px;
+    gap:7px;align-items:center;padding:6px 8px;
+  }
+  @media(max-width:960px){.tui-hd,.tui-row{grid-template-columns:22px 28px 1fr 48px 72px 118px}.hide-sm{display:none}}
+  .tui-hd{color:var(--cyan);font-size:10.5px;border-bottom:1px solid var(--border);font-weight:700;background:#060d08}
+  .tui-row{border-bottom:1px dashed #12361d;cursor:pointer;transition:background .1s}
+  .tui-row:hover{background:#0d1e12}
+  .tui-row.selected{background:var(--sel);outline:1px solid var(--fg)}
+  .tui-row img{width:26px;height:26px;border:1px solid var(--border);filter:sepia(.35) hue-rotate(72deg)}
+  .tui-row.selected img{filter:none;border-color:var(--fg)}
+  .tui-row.bad{color:var(--red)}
+  .tui-row.bad img{filter:sepia(.5) hue-rotate(-30deg)}
+  .tui-pin{background:transparent;border:0;color:var(--dim);font-family:inherit;font-size:12px;cursor:pointer;padding:0}
+  .tui-pin.active{color:var(--amber)}
+  .ascii-bar{letter-spacing:-.8px;font-weight:700;white-space:nowrap}
+  .tui-reason{padding:4px 8px 7px 56px;font-size:11px;color:#8be9a8;border-bottom:1px dashed #12361d}
+  .tui-reason.bad{color:#ff8a93}
+  .tui-foot{margin-top:8px;font-size:11px;color:var(--cyan);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+
+  /* Loadout Pane */
+  .cli-links{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .cli-links a{color:var(--cyan);text-decoration:none;border:1px solid var(--border);padding:3px 8px;font-size:11px;background:#050a06}
+  .cli-links a:hover{border-color:var(--cyan);background:#091f24}
+  .rtabs{display:flex;gap:5px;margin-bottom:8px}
+  .rtabs button{font-family:inherit;border:1px solid var(--border);background:#050a06;color:var(--dim);padding:4px 8px;cursor:pointer;font-size:11px}
+  .rtabs button.active{border-color:var(--fg);color:var(--fg);background:#0e2415;font-weight:700}
+  .r-row{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:12px}
+  .r-row img{width:21px;height:21px;border-radius:50%;border:1px solid var(--border)}
+  .sh-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;padding-top:6px;border-top:1px dashed var(--border);font-size:10.5px;color:var(--amber)}
+  .sh-row span{display:inline-flex;align-items:center;gap:4px}
+  .sh-row img{width:14px;height:14px}
+  .it-sec-ttl{color:var(--cyan);font-size:11px;margin:7px 0 3px;font-weight:700}
+  .it-item{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:11.5px}
+  .it-item img{width:20px;height:20px;border:1px solid var(--border)}
+  .cli-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+  .cli-btn{font-family:inherit;border:1px solid var(--fg);background:#0e2616;color:var(--fg);padding:7px 6px;font-weight:700;cursor:pointer;font-size:11px}
+  .cli-btn:hover{background:var(--fg);color:#041208}
+  .cli-btn.amb{border-color:var(--amber);color:var(--amber);background:#1f1805}
+  .cli-btn.amb:hover{background:var(--amber);color:#120d00}
+</style>
+</head>
+<body>
+<header class="tmux-top">
+  <div class="tmux-left">
+    <span class="badge-inv">0:lolapp*</span>
+    <span>$ coach --live --patch=16.24.1</span>
+    <span class="badge-cy">[LCU:XLR8#TEN10]</span>
+    <span class="badge-am">[RSS:68MB]</span>
+  </div>
+  <div class="controls">
+    <button class="tbtn active" data-mode="tryhard">[TRYHARD]</button>
+    <button class="tbtn" data-mode="variado">[VARIADO]</button>
+    <label class="tchk"><input type="checkbox" data-toggle="useMasteries" checked>masteries</label>
+    <label class="tchk"><input type="checkbox" data-toggle="autoRunes" checked>auto-runes</label>
+    <label class="tchk"><input type="checkbox" data-toggle="autoItems" checked>auto-items</label>
+  </div>
+</header>
+
+<div class="grid">
+  <section class="box">
+    <div class="pane-title">
+      <span>┌─ CHAMP_SELECT :: ROLE=TOP :: OPP=MALPHITE ─┐</span>
+      <span class="badge-cy">[OP.GG LIVE WR + TIER]</span>
+    </div>
+    <div id="draftArea" class="draft-diag"></div>
+    <div id="champsArea"></div>
+    <div class="tui-foot">
+      <span>[↑/↓] Navegar campeones · [Clic] Seleccionar · [★] Fijar Main</span>
+      <span id="tuiStatus">READY</span>
+    </div>
+  </section>
+
+  <aside id="buildArea" class="box"></aside>
+</div>
+
+<script src="./_shared.js"></script>
+<script>
+function asciiBar(score) {
+  var filled = Math.round(score / 10);
+  return '[' + '█'.repeat(filled) + '░'.repeat(10 - filled) + '] ' + String(score).padStart(2, ' ');
+}
+window.initThemePreview({
+  themeId: '06',
+  enableKeyboard: true,
+  renderDraft: function (d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div><div class="team-tbl-hd">[ALLY_TEAM]</div>' +
+        d.allies.map(function (a) { return '<div class="tm-row"><img src="' + a.icon + '"><span>' + a.role.padEnd(3, ' ') + ' | ' + a.name + '</span></div>'; }).join('') +
+      '</div>' +
+      '<div><div class="team-tbl-hd en">[ENEMY_TEAM]</div>' +
+        d.enemies.map(function (e) { return '<div class="tm-row"><img src="' + e.icon + '"><span>' + e.role.padEnd(3, ' ') + ' | ' + (e.isOpp ? '* ' : '') + e.name + (e.isOpp ? ' [OPP]' : '') + '</span></div>'; }).join('') +
+      '</div>' +
+      '<div class="diag-foot">' +
+        '<span>COMP: AD=' + d.summary.ad + ' AP=' + d.summary.ap + ' TANK=' + d.summary.frontline + ' CC=' + d.summary.cc + '</span>' +
+        '<span>[WARN] ' + d.summary.warning + '</span>' +
+      '</div>';
+  },
+  renderChampions: function (picks, state, onSelect, actions) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML =
+      '<div class="tui-hd"><span></span><span>#</span><span></span><span>CHAMPION</span><span>TIER</span><span>VS_WR</span><span class="hide-sm">MASTERY</span><span class="hide-sm">M/C/T</span><span>SCORE_BAR</span><span class="hide-sm">PIN</span></div>' +
+      picks.map(function (p, i) {
+        var sel = state.selectedId === p.id;
+        var bad = p.wrVsOpp < 47.5;
+        return '<div class="tui-row ' + (sel ? 'selected' : '') + ' ' + (bad ? 'bad' : '') + '" data-cid="' + p.id + '">' +
+          '<span>' + (sel ? '&gt;' : ' ') + '</span>' +
+          '<span>0' + (i + 1) + '</span>' +
+          '<img src="' + p.icon + '">' +
+          '<strong>' + p.name.toUpperCase() + '</strong>' +
+          '<span>[' + p.tierLabel + ']</span>' +
+          '<span>' + p.wrVsOpp.toFixed(1) + '%</span>' +
+          '<span class="hide-sm">M' + p.masteryLvl + ' ' + p.masteryPts + '</span>' +
+          '<span class="hide-sm">' + p.sub.matchup + '/' + p.sub.comp + '/' + p.sub.tier + '</span>' +
+          '<span class="ascii-bar">' + asciiBar(p.score) + '</span>' +
+          '<button class="tui-pin hide-sm ' + (p.isMain ? 'active' : '') + '" data-pin="' + p.id + '" title="Fijar Main">' + (p.isMain ? '[★]' : '[ ]') + '</button>' +
+        '</div>' +
+        (sel ? '<div class="tui-reason ' + (bad ? 'bad' : '') + '">' + (bad ? '[ALERT] ' : '[REASON] ') + p.reasons.map(function (r) { return r.text; }).join(' · ') + '</div>' : '');
+      }).join('');
+
+    box.querySelectorAll('[data-pin]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        actions.toggleMain(Number(btn.getAttribute('data-pin')));
+      });
+    });
+    box.querySelectorAll('[data-cid]').forEach(function (el) {
+      el.addEventListener('click', function () { onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function (p, d, state, actions) {
+    var rPage = p.runePages[state.selectedRuneTab] || p.runePages[0];
+    document.getElementById('buildArea').innerHTML =
+      '<div class="pane-title"><span>┌─ BUILD :: ' + p.key.toUpperCase() + ' vs MALPHITE ─┐</span></div>' +
+      '<div class="cli-links"><a href="' + p.opggUrl + '" target="_blank" rel="noopener">$ open op.gg ↗</a><a href="' + p.oneTricksUrl + '" target="_blank" rel="noopener">$ open onetricks ↗</a></div>' +
+      '<div class="rtabs">' + p.runePages.map(function (rp, idx) {
+        return '<button class="' + (idx === state.selectedRuneTab ? 'active' : '') + '" data-rtab="' + idx + '">[' + (idx + 1) + '] ' + rp.label + '</button>';
+      }).join('') + '</div>' +
+      '<div style="font-size:10.5px;color:var(--amber);margin-bottom:6px">' + rPage.source + ' | ' + rPage.stats + '</div>' +
+      rPage.primary.concat(rPage.secondary).map(function (r) { return '<div class="r-row"><img src="' + r.icon + '"><span>- ' + r.name + '</span></div>'; }).join('') +
+      '<div class="sh-row">' + rPage.shards.map(function (s) { return '<span><img src="' + s.icon + '">' + s.name + '</span>'; }).join('') + '</div>' +
+      p.items.map(function (g) {
+        return '<div class="it-sec-ttl">// ' + g.title.toUpperCase() + '</div>' +
+          g.list.map(function (it) { return '<div class="it-item"><img src="' + it.icon + '"><span>[' + it.id + '] ' + it.name + '</span></div>'; }).join('');
+      }).join('') +
+      '<div class="cli-actions">' +
+        '<button class="cli-btn" id="btnAR">$ apply --runes</button>' +
+        '<button class="cli-btn amb" id="btnAI">$ apply --items</button>' +
+      '</div>';
+
+    document.getElementById('tuiStatus').textContent = 'SELECTED: ' + p.key.toUpperCase() + ' (' + p.score + ')';
+    document.querySelectorAll('[data-rtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () { actions.selectRuneTab(Number(btn.getAttribute('data-rtab'))); });
+    });
+    document.getElementById('btnAR').addEventListener('click', function () { actions.applyRunes(p.name); });
+    document.getElementById('btnAI').addEventListener('click', function () { actions.applyItems(p.name); });
+  }
+});
+</script>
+</body>
+</html>

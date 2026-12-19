@@ -4,6 +4,7 @@ import { CACHE_DIR } from './storage.js';
 
 const OPGG_CACHE_DIR = path.join(CACHE_DIR, 'opgg');
 const OPGG_TTL_MS = 6 * 60 * 60 * 1000;
+const OPGG_NEGATIVE_TTL_MS = 30 * 60 * 1000;
 const memoryCache = new Map();
 
 export function toOpggChampSlug(champKey) {
@@ -33,7 +34,7 @@ export function buildOpggUrl(champKey, role, opponentKey = '') {
 
 function readOpggCache(cacheKey) {
   const mem = memoryCache.get(cacheKey);
-  if (mem && (Date.now() - mem.savedAt) < OPGG_TTL_MS) {
+  if (mem && (Date.now() - mem.savedAt) < (mem.ttl || OPGG_TTL_MS)) {
     return mem.data;
   }
   const filePath = path.join(OPGG_CACHE_DIR, `${cacheKey}.json`);
@@ -294,11 +295,17 @@ export async function fetchOpggCounters({ opponentKey, role, staticData }) {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
       }
     });
-    if (!res.ok) return {};
+    if (!res.ok) {
+      memoryCache.set(cacheKey, { savedAt: Date.now(), ttl: OPGG_NEGATIVE_TTL_MS, data: {} });
+      return {};
+    }
     const html = await res.text();
     const chunks = extractFlightChunks(html);
 
-    if (!chunks) return {};
+    if (!chunks) {
+      memoryCache.set(cacheKey, { savedAt: Date.now(), ttl: OPGG_NEGATIVE_TTL_MS, data: {} });
+      return {};
+    }
 
     const slugToChampId = new Map();
     for (const c of staticData.championsList) {
@@ -327,9 +334,12 @@ export async function fetchOpggCounters({ opponentKey, role, staticData }) {
 
     if (Object.keys(counters).length > 0) {
       writeOpggCache(cacheKey, counters);
+    } else {
+      memoryCache.set(cacheKey, { savedAt: Date.now(), ttl: OPGG_NEGATIVE_TTL_MS, data: {} });
     }
     return counters;
   } catch {
+    memoryCache.set(cacheKey, { savedAt: Date.now(), ttl: OPGG_NEGATIVE_TTL_MS, data: {} });
     return {};
   } finally {
     clearTimeout(timer);

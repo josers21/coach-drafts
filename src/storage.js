@@ -13,6 +13,7 @@ export const ROLES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT'];
 
 export const DEFAULT_SETTINGS = {
   mode: 'tryhard',
+  theme: 'hextech',
   useMasteries: true,
   autoApplyRunes: true,
   autoApplyItems: true,
@@ -69,6 +70,7 @@ export function loadSettings() {
   const saved = readJsonSafe(SETTINGS_PATH, {});
   const merged = {
     mode: saved.mode === 'variado' ? 'variado' : 'tryhard',
+    theme: saved.theme === 'broadcast' ? 'broadcast' : 'hextech',
     useMasteries: typeof saved.useMasteries === 'boolean' ? saved.useMasteries : DEFAULT_SETTINGS.useMasteries,
     autoApplyRunes: typeof saved.autoApplyRunes === 'boolean' ? saved.autoApplyRunes : DEFAULT_SETTINGS.autoApplyRunes,
     autoApplyItems: typeof saved.autoApplyItems === 'boolean' ? saved.autoApplyItems : DEFAULT_SETTINGS.autoApplyItems,
@@ -86,6 +88,7 @@ export function saveSettings(patch) {
   const current = loadSettings();
   const next = {
     mode: patch?.mode === 'variado' ? 'variado' : (patch?.mode === 'tryhard' ? 'tryhard' : current.mode),
+    theme: patch?.theme === 'broadcast' ? 'broadcast' : (patch?.theme === 'hextech' ? 'hextech' : current.theme),
     useMasteries: typeof patch?.useMasteries === 'boolean' ? patch.useMasteries : current.useMasteries,
     autoApplyRunes: typeof patch?.autoApplyRunes === 'boolean' ? patch.autoApplyRunes : current.autoApplyRunes,
     autoApplyItems: typeof patch?.autoApplyItems === 'boolean' ? patch.autoApplyItems : current.autoApplyItems,

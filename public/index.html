@@ -6,10 +6,10 @@
   <title>LoLApp — Draft Coach</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body class="theme-hextech">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">L</div>
+      <div class="brand-logo"><span>L</span></div>
       <div>
         <h1>LoLApp <span class="sub-tag">Grieta del Invocador</span></h1>
         <div class="meta-line">
@@ -21,6 +21,17 @@
     </div>
 
     <div class="controls-bar">
+      <div class="app-view-switch" role="group" aria-label="Vista principal">
+        <button id="btnAppDraft" class="mode-btn active" type="button">📋 Draft</button>
+        <button id="btnAppLive" class="mode-btn" type="button">🎮 En Partida</button>
+        <button id="btnAppSummary" class="mode-btn" type="button">📊 Resumen</button>
+      </div>
+
+      <div class="theme-switch" role="group" aria-label="Tema visual">
+        <button id="btnThemeHextech" class="mode-btn active" type="button">⚔ Hextech</button>
+        <button id="btnThemeBroadcast" class="mode-btn" type="button">📺 Esports</button>
+      </div>
+
       <div class="mode-switch" role="group" aria-label="Modo de recomendación">
         <button id="btnModeTryhard" class="mode-btn active" type="button">🔥 Tryhard</button>
         <button id="btnModeVariado" class="mode-btn" type="button">🎲 Variado</button>
@@ -98,6 +109,13 @@
           <h2 id="recsTitle">Picks Recomendados — Tryhard</h2>
           <span id="recsSubtitle" class="hint-text">Priorizando tu maestría + balance de equipo + matchup</span>
         </div>
+        <div class="recs-header-right">
+          <div id="recsViewSwitch" class="recs-pager" role="group" aria-label="Vista central">
+            <button id="btnViewPicks" type="button" class="active">🎯 Picks</button>
+            <button id="btnViewMatch" type="button">⚔ Partida</button>
+          </div>
+          <div id="recsPager" class="recs-pager hidden" role="group" aria-label="Página de campeones"></div>
+        </div>
       </div>
 
       <div id="recsList" class="recs-list"></div>
@@ -122,6 +140,8 @@
       </div>
 
       <div id="buildContent" class="build-content hidden">
+        <div id="matchupInsightsCard" class="subcard insights-card"></div>
+
         <div class="subcard">
           <div class="subcard-header">
             <div class="rune-tabs" id="runeTabs"></div>
@@ -145,6 +165,10 @@
       </div>
     </section>
   </main>
+
+  <section id="liveGameView" class="live-game-layout hidden"></section>
+
+  <section id="postGameView" class="post-game-layout hidden"></section>
 
   <!-- Modal Selector de Campeón -->
   <div id="champPickerModal" class="modal hidden">

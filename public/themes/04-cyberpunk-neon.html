@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>04 · Cyberpunk Zaun Neon — Coach Drafts</title>
+<style>
+  :root{
+    --bg:#070312;--panel:#100722;--card:#150a2c;--pink:#ff1f8e;--cyan:#00f5d4;
+    --yellow:#ffe600;--red:#ff3860;--text:#f5f0ff;--muted:#9e8ec7;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding-bottom:76px;
+    background:
+      repeating-linear-gradient(0deg,rgba(0,245,212,.025) 0,rgba(0,245,212,.025) 1px,transparent 1px,transparent 4px),
+      linear-gradient(rgba(0,245,212,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,31,142,.045) 1px,transparent 1px),
+      radial-gradient(circle at 80% 10%,rgba(255,31,142,.18),transparent 42%),
+      var(--bg);
+    background-size:auto,34px 34px,34px 34px,auto,auto;
+  }
+  .mono{font-family:'Cascadia Mono','Consolas',monospace}
+  header{
+    display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+    padding:11px 22px;background:rgba(7,3,18,.95);border-bottom:2px solid var(--pink);
+    box-shadow:0 0 22px rgba(255,31,142,.35);position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:17px;font-weight:900;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;text-shadow:0 0 12px rgba(0,245,212,.55)}
+  .sys-tag{font-size:10px;padding:3px 7px;border:1px solid rgba(0,245,212,.4);color:var(--cyan);background:rgba(0,245,212,.08);letter-spacing:.6px}
+  .sys-tag.pk{border-color:rgba(255,31,142,.5);color:#ff85c0;background:rgba(255,31,142,.1)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;border:1px solid var(--cyan);background:#090416}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;font-weight:800;font-size:11px;text-transform:uppercase;cursor:pointer;letter-spacing:.6px}
+  .seg button.active{background:var(--pink);color:#fff;box-shadow:0 0 14px rgba(255,31,142,.6)}
+  .chk{font-size:10.5px;font-weight:700;border:1px solid rgba(0,245,212,.45);padding:5px 8px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--cyan);background:#0b051b}
+  .chk input{accent-color:var(--pink);margin:0}
+
+  .wrap{max-width:1560px;margin:16px auto;padding:0 22px;display:grid;grid-template-columns:1fr 370px;gap:16px;align-items:start}
+  @media(max-width:1150px){.wrap{grid-template-columns:1fr}}
+
+  /* Draft Telemetry Bar */
+  .draft-bar{
+    display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+    margin-bottom:14px;padding:11px 15px;background:var(--panel);
+    border:1px solid rgba(0,245,212,.4);
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+  }
+  .dp-group{display:flex;align-items:center;gap:6px;font-size:10.5px;text-transform:uppercase;font-weight:800;letter-spacing:.8px}
+  .dp-group img{width:32px;height:32px;border:1px solid var(--cyan)}
+  .dp-group.en img{border-color:var(--pink)}
+  .dp-group img.opp{border:2px solid var(--yellow);box-shadow:0 0 12px rgba(255,230,0,.6)}
+  .ban-mini{display:flex;gap:3px;align-items:center}
+  .ban-mini img{width:20px;height:20px;filter:grayscale(1) contrast(1.2);border:1px solid #4c235c}
+  .ticker{font-size:11px;color:var(--yellow);font-weight:700;letter-spacing:.4px}
+
+  /* 3-col Cyber Cards */
+  .cyber-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  @media(max-width:900px){.cyber-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.cyber-grid{grid-template-columns:1fr}}
+  .cy-card{
+    background:var(--panel);border:1px solid rgba(0,245,212,.32);overflow:hidden;cursor:pointer;position:relative;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+    transition:transform .16s,border-color .16s,box-shadow .16s;
+  }
+  .cy-card:hover{border-color:var(--cyan);transform:translateY(-3px)}
+  .cy-card.selected{border-color:var(--pink);box-shadow:0 0 24px rgba(255,31,142,.42)}
+  .cy-card.avoid{border-color:rgba(255,56,96,.7)}
+  .cy-img{position:relative;height:122px;overflow:hidden}
+  .cy-img img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .cy-img::after{content:'';position:absolute;inset:0;background:linear-gradient(125deg,rgba(0,245,212,.14),transparent 42%,rgba(255,31,142,.18) 100%);pointer-events:none}
+  .cy-rank{position:absolute;top:8px;left:8px;z-index:2;background:rgba(7,3,18,.88);border:1px solid rgba(0,245,212,.5);color:var(--cyan);font-size:10px;font-weight:800;padding:2px 7px}
+  .cy-score{position:absolute;top:8px;right:12px;z-index:2;background:rgba(7,3,18,.92);border:1px solid var(--cyan);color:var(--cyan);font-weight:900;font-size:18px;padding:2px 9px;box-shadow:0 0 12px rgba(0,245,212,.35)}
+  .cy-score.bad{border-color:var(--red);color:var(--red);box-shadow:0 0 12px rgba(255,56,96,.45)}
+  .cy-pin{position:absolute;bottom:8px;right:8px;z-index:2;background:rgba(7,3,18,.88);border:1px solid rgba(255,255,255,.3);color:#9e8ec7;padding:2px 6px;font-size:11px;cursor:pointer}
+  .cy-pin.active{border-color:var(--yellow);color:var(--yellow)}
+  .cy-alert{position:absolute;bottom:8px;left:8px;z-index:2;background:rgba(255,56,96,.92);color:#fff;font-size:9.5px;font-weight:900;padding:2px 6px;letter-spacing:.7px}
+  .cy-body{padding:11px}
+  .cy-title{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.4px}
+  .cy-wr{font-size:11px;color:var(--cyan);font-weight:700;margin:2px 0 8px}
+  .cy-wr.bad{color:var(--red)}
+  .hud-bar{margin-top:6px;font-size:10px;color:var(--muted)}
+  .hud-bar .lbl{display:flex;justify-content:space-between;font-weight:700}
+  .hud-bar .trk{height:6px;background:#20103a;margin-top:2px;position:relative;overflow:hidden}
+  .hud-bar .fil{height:100%;background:repeating-linear-gradient(90deg,var(--cyan) 0,var(--cyan) 8px,transparent 8px,transparent 10px)}
+  .hud-bar .fil.alt{background:repeating-linear-gradient(90deg,var(--yellow) 0,var(--yellow) 8px,transparent 8px,transparent 10px)}
+  .hud-bar .fil.pk{background:repeating-linear-gradient(90deg,var(--pink) 0,var(--pink) 8px,transparent 8px,transparent 10px)}
+
+  /* Right Cyber Loadout Console */
+  .side{
+    background:var(--panel);border:1px solid rgba(255,31,142,.55);padding:15px;
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+    box-shadow:0 0 28px rgba(255,31,142,.12);
+  }
+  .side h2{margin:0 0 8px;color:var(--pink);font-size:13px;text-transform:uppercase;letter-spacing:1.3px;display:flex;justify-content:space-between;align-items:center}
+  .side-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .side-head img{width:46px;height:46px;border:2px solid var(--cyan)}
+  .ext-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+  .ext-links a{text-align:center;text-decoration:none;font-size:10.5px;font-weight:800;padding:5px;border:1px solid rgba(0,245,212,.45);color:var(--cyan);background:#0c061b}
+  .ext-links a:hover{background:rgba(0,245,212,.14)}
+  .rtabs{display:flex;gap:5px;margin-bottom:8px}
+  .rtabs button{flex:1;border:1px solid #351b59;background:#0d061d;color:var(--muted);padding:5px;font-size:11px;font-weight:800;cursor:pointer}
+  .rtabs button.active{border-color:var(--pink);color:#fff;background:rgba(255,31,142,.2)}
+  .r-chip{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:11.5px;background:#180b33;padding:4px 8px;border-left:2px solid var(--cyan)}
+  .r-chip img{width:22px;height:22px;border-radius:50%}
+  .sh-row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 12px}
+  .sh-p{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--yellow);background:#180b33;padding:3px 6px;border:1px solid rgba(255,230,0,.35)}
+  .sh-p img{width:14px;height:14px}
+  .it-ttl{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;margin:6px 0 3px;letter-spacing:.7px}
+  .it-row{display:flex;flex-wrap:wrap;gap:5px}
+  .it-c{display:inline-flex;align-items:center;gap:4px;background:#180b33;border:1px solid rgba(0,245,212,.3);padding:3px 6px;font-size:10.5px}
+  .it-c img{width:20px;height:20px}
+  .inject-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+  .inj-btn{border:1px solid var(--cyan);background:rgba(0,245,212,.14);color:var(--cyan);font-weight:900;font-size:10.5px;padding:8px;text-transform:uppercase;letter-spacing:.8px;cursor:pointer}
+  .inj-btn.pk{border-color:var(--pink);background:rgba(255,31,142,.18);color:#ff99cb}
+  .inj-btn:hover{filter:brightness(1.25)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1 class="mono">// COACH_DRAFTS.EXE</h1>
+    <span class="sys-tag mono">SYS::LCU_LINKED</span>
+    <span class="sys-tag pk mono">PATCH::16.24.1</span>
+    <span class="sys-tag mono">MEM::68MB</span>
+  </div>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">Tryhard</button><button data-mode="variado">Variado</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</header>
+
+<div class="wrap">
+  <div>
+    <div id="draftArea" class="draft-bar"></div>
+    <div id="champsArea" class="cyber-grid"></div>
+  </div>
+  <aside id="buildArea" class="side"></aside>
+</div>
+
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '04',
+  enableKeyboard: true,
+  renderDraft: function (d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div class="dp-group mono"><span style="color:var(--cyan)">ALLY:</span>' + d.allies.map(function (a) { return '<img src="' + a.icon + '" title="' + a.name + '">'; }).join('') + '</div>' +
+      '<div class="dp-group en mono"><span style="color:var(--pink)">HOSTILE:</span>' + d.enemies.map(function (e) { return '<img class="' + (e.isOpp ? 'opp' : '') + '" src="' + e.icon + '" title="' + e.name + '">'; }).join('') + '</div>' +
+      '<div class="ban-mini"><span class="mono" style="font-size:10px;color:var(--muted);margin-right:3px">BAN:</span>' + d.bans.map(function (b) { return '<img src="' + b.icon + '" title="' + b.name + '">'; }).join('') + '</div>' +
+      '<div class="ticker mono">[!] ' + d.summary.warning + '</div>';
+  },
+  renderChampions: function (picks, state, onSelect, actions) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML = picks.map(function (p, i) {
+      var bad = p.wrVsOpp < 47.5;
+      return '<div class="cy-card ' + (state.selectedId === p.id ? 'selected' : '') + ' ' + (bad ? 'avoid' : '') + '" data-cid="' + p.id + '">' +
+        '<div class="cy-img">' +
+          '<img src="' + p.splash + '">' +
+          '<span class="cy-rank mono">#' + (i + 1) + ' // ' + p.tierLabel + '</span>' +
+          '<span class="cy-score mono ' + (bad ? 'bad' : '') + '">' + p.score + '</span>' +
+          (bad ? '<span class="cy-alert mono">[!] COUNTER ALERT</span>' : '') +
+          '<button class="cy-pin ' + (p.isMain ? 'active' : '') + '" data-pin="' + p.id + '">' + (p.isMain ? '★ MAIN' : '☆ PIN') + '</button>' +
+        '</div>' +
+        '<div class="cy-body">' +
+          '<div class="cy-title"><span>' + p.name + '</span><span class="mono" style="color:var(--yellow);font-size:10.5px">' + p.damage + '</span></div>' +
+          '<div class="cy-wr mono ' + (bad ? 'bad' : '') + '">' + p.wrVsOpp.toFixed(1) + '% WR vs MALPHITE · M' + p.masteryLvl + ' (' + p.masteryPts + ')</div>' +
+          '<div class="hud-bar mono"><div class="lbl"><span>MATCHUP</span><span>' + p.sub.matchup + '%</span></div><div class="trk"><div class="fil ' + (bad ? 'pk' : '') + '" style="width:' + p.sub.matchup + '%"></div></div></div>' +
+          '<div class="hud-bar mono"><div class="lbl"><span>COMP_FIT</span><span>' + p.sub.comp + '%</span></div><div class="trk"><div class="fil" style="width:' + p.sub.comp + '%"></div></div></div>' +
+          '<div class="hud-bar mono"><div class="lbl"><span>TIER_OPGG</span><span>' + p.sub.tier + '%</span></div><div class="trk"><div class="fil alt" style="width:' + p.sub.tier + '%"></div></div></div>' +
+        '</div></div>';
+    }).join('');
+    box.querySelectorAll('[data-pin]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        actions.toggleMain(Number(btn.getAttribute('data-pin')));
+      });
+    });
+    box.querySelectorAll('[data-cid]').forEach(function (el) {
+      el.addEventListener('click', function () { onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function (p, d, state, actions) {
+    var rPage = p.runePages[state.selectedRuneTab] || p.runePages[0];
+    document.getElementById('buildArea').innerHTML =
+      '<h2 class="mono"><span>&gt; LOADOUT // ' + p.name.toUpperCase() + '</span><span style="color:var(--cyan);font-size:10.5px">' + p.tierLabel + '</span></h2>' +
+      '<div class="side-head"><img src="' + p.icon + '"><div><div style="font-weight:800;font-size:14px">' + p.name + ' vs Malphite</div><div class="mono" style="font-size:10.5px;color:var(--muted)">' + rPage.stats + '</div></div></div>' +
+      '<div class="ext-links mono"><a href="' + p.opggUrl + '" target="_blank" rel="noopener">OP.GG ↗</a><a href="' + p.oneTricksUrl + '" target="_blank" rel="noopener">ONETRICKS ↗</a></div>' +
+      '<div class="rtabs mono">' + p.runePages.map(function (rp, idx) {
+        return '<button class="' + (idx === state.selectedRuneTab ? 'active' : '') + '" data-rtab="' + idx + '">' + rp.label + '</button>';
+      }).join('') + '</div>' +
+      rPage.primary.concat(rPage.secondary).map(function (r) { return '<div class="r-chip"><img src="' + r.icon + '"><span>' + r.name + '</span></div>'; }).join('') +
+      '<div class="sh-row">' + rPage.shards.map(function (s) { return '<span class="sh-p mono"><img src="' + s.icon + '">' + s.name + '</span>'; }).join('') + '</div>' +
+      '<h2 class="mono" style="color:var(--cyan);margin-top:8px">&gt; ITEMS_OPGG</h2>' +
+      p.items.map(function (g) {
+        return '<div class="it-ttl mono">' + g.title + '</div><div class="it-row">' +
+          g.list.map(function (it) { return '<span class="it-c"><img src="' + it.icon + '">' + it.name + '</span>'; }).join('') +
+        '</div>';
+      }).join('') +
+      '<div class="inject-row mono"><button class="inj-btn" id="btnAR">INJECT_RUNES</button><button class="inj-btn pk" id="btnAI">INJECT_ITEMS</button></div>';
+
+    document.querySelectorAll('[data-rtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () { actions.selectRuneTab(Number(btn.getAttribute('data-rtab'))); });
+    });
+    document.getElementById('btnAR').addEventListener('click', function () { actions.applyRunes(p.name); });
+    document.getElementById('btnAI').addEventListener('click', function () { actions.applyItems(p.name); });
+  }
+});
+</script>
+</body>
+</html>

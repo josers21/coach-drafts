@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 · Spirit Blossom Ionia — LoLApp Themes</title>
+<style>
+  :root{--bg:#fcf5f8;--panel:#ffffff;--ink:#2b1c3d;--muted:#7a658c;--sakura:#e05286;--jade:#269e9c;--gold:#c59b46;--line:#ecd9e4}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 90% 10%,#f9dce8 0%,transparent 35%),radial-gradient(circle at 8% 85%,#d8f2f0 0%,transparent 35%),var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:16px 22px 76px}
+  header{max-width:1460px;margin:0 auto 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:16px}
+  h1{margin:0;font:700 18px Georgia,serif;color:var(--ink)}
+  .sub{font-size:11px;color:var(--sakura)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--bg)}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;font-weight:600;font-size:12px;cursor:pointer}
+  .seg button.active{background:var(--sakura);color:#fff}
+  .chk{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .chk input{accent-color:var(--jade)}
+  .layout{max-width:1460px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:16px}
+  @media(max-width:1100px){.layout{grid-template-columns:1fr}}
+  .draft-band{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin-bottom:14px}
+  .d-grp{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+  .d-grp img{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+  .d-grp img.opp{border-color:var(--sakura)}
+  /* VERTICAL PORTRAIT GALLERY 3x2 */
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.gallery{grid-template-columns:repeat(2,1fr)}}
+  .pt-card{position:relative;aspect-ratio:308/410;border-radius:18px;overflow:hidden;border:2px solid var(--line);cursor:pointer;box-shadow:0 8px 24px rgba(43,28,61,.08);transition:transform .18s}
+  .pt-card:hover{transform:translateY(-3px)}
+  .pt-card.selected{border-color:var(--sakura);box-shadow:0 12px 28px rgba(224,82,134,.25)}
+  .pt-card img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+  .medallion{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);border:2px solid var(--gold);display:grid;place-items:center;font:700 15px Georgia,serif;color:var(--ink)}
+  .medallion.bad{border-color:var(--sakura);color:var(--sakura)}
+  .pt-cap{position:absolute;inset:auto 8px 8px 8px;padding:10px;border-radius:12px;background:rgba(255,252,253,.9);backdrop-filter:blur(8px);border:1px solid var(--line)}
+  .pt-name{font:700 15px Georgia,serif}
+  .pt-info{font-size:11px;color:var(--jade);font-weight:700}
+  .pt-info.bad{color:var(--sakura)}
+  .side{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;align-self:start}
+  .side h2{margin:0 0 4px;font:700 17px Georgia,serif}
+  .r-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:12px}
+  .r-row img{width:24px;height:24px;border-radius:50%;border:1px solid var(--line)}
+  .it-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .it-p{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 3px;background:var(--bg);font-size:11px}
+  .it-p img{width:22px;height:22px;border-radius:50%}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>❀ Coach Drafts · Spirit Blossom</h1><div class="sub">Parche 16.24.1 · Galería Vertical Ilustrada</div></div>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">Tryhard</button><button data-mode="variado">Variado</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</header>
+<div class="layout">
+  <div>
+    <div id="draftArea" class="draft-band"></div>
+    <div id="champsArea" class="gallery"></div>
+  </div>
+  <aside id="buildArea" class="side"></aside>
+</div>
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '09',
+  renderDraft: function(d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div class="d-grp">Aliados ' + d.allies.map(function(a){ return '<img src="'+a.icon+'">'; }).join('') + '</div>' +
+      '<div style="color:var(--gold);font:700 13px Georgia,serif">Top vs Malphite</div>' +
+      '<div class="d-grp">' + d.enemies.map(function(e){ return '<img class="'+(e.isOpp?'opp':'')+'" src="'+e.icon+'">'; }).join('') + ' Rivales</div>';
+  },
+  renderChampions: function(picks, state, onSelect) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML = picks.map(function(p){
+      var bad = p.wrVsOpp < 47.5;
+      return '<div class="pt-card '+(state.selectedId===p.id?'selected':'')+'" data-cid="'+p.id+'">' +
+        '<img src="'+p.loading+'" alt="'+p.name+'">' +
+        '<div class="medallion '+(bad?'bad':'')+'">'+p.score+'</div>' +
+        '<div class="pt-cap"><div class="pt-name">'+p.name+' · '+p.tierLabel+'</div>' +
+        '<div class="pt-info '+(bad?'bad':'')+'">'+p.wrVsOpp.toFixed(1)+'% WR vs Malphite · M'+p.masteryLvl+'</div></div></div>';
+    }).join('');
+    box.querySelectorAll('[data-cid]').forEach(function(el){
+      el.addEventListener('click', function(){ onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function(p) {
+    document.getElementById('buildArea').innerHTML =
+      '<h2>'+p.name+' vs Malphite</h2>' +
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:10px">'+p.runes.stats+'</div>' +
+      p.runes.primary.concat(p.runes.secondary).map(function(r){ return '<div class="r-row"><img src="'+r.icon+'"><span>'+r.name+'</span></div>'; }).join('') +
+      '<div style="margin-top:12px;font:700 13px Georgia,serif;color:var(--jade)">Set de Objetos</div>' +
+      '<div class="it-wrap">' + p.items.map(function(g){ return g.list.map(function(it){ return '<span class="it-p"><img src="'+it.icon+'">'+it.name+'</span>'; }).join(''); }).join('') + '</div>';
+  }
+});
+</script>
+</body>
+</html>

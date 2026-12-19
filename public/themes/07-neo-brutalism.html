@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · Neo-Brutalism Pop — LoLApp Themes</title>
+<style>
+  :root{--bg:#fff8eb;--ink:#111111;--yellow:#ffd23f;--coral:#ff595e;--blue:#3a86ff;--mint:#06d6a0;--white:#ffffff}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(#111 1px,transparent 1px) 0 0/22px 22px,var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:16px 20px 76px}
+  .nb{background:var(--white);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--ink);border-radius:10px}
+  header{max-width:1460px;margin:0 auto 14px;padding:12px 16px;background:var(--yellow);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  h1{margin:0;font-size:19px;font-weight:900;text-transform:uppercase;letter-spacing:-.3px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;border:2px solid var(--ink);background:var(--white);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:6px 12px;font-weight:800;cursor:pointer;font-size:12px}
+  .seg button.active{background:var(--ink);color:var(--yellow)}
+  .chk{background:var(--white);border:2px solid var(--ink);border-radius:8px;padding:4px 9px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .layout{max-width:1460px;margin:0 auto;display:grid;grid-template-columns:1fr 355px;gap:16px}
+  @media(max-width:1100px){.layout{grid-template-columns:1fr}}
+  .draft-strip{padding:10px 14px;margin-bottom:14px;background:#e0f2fe;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  .team-im{display:flex;gap:6px;align-items:center;font-weight:800;font-size:11.5px;text-transform:uppercase}
+  .team-im img{width:30px;height:30px;border:2px solid var(--ink);border-radius:6px}
+  .team-im img.opp{box-shadow:0 0 0 3px var(--coral)}
+  /* COMIC TRADING CARDS 2x3 */
+  .pop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.pop-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.pop-grid{grid-template-columns:1fr}}
+  .tc-card{cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .12s}
+  .tc-card:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+  .tc-card.selected{background:var(--yellow)}
+  .tc-img{position:relative;height:118px;border-bottom:2.5px solid var(--ink)}
+  .tc-img img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .stamp{position:absolute;top:8px;right:8px;background:var(--mint);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-weight:900;font-size:18px;padding:2px 9px;transform:rotate(4deg)}
+  .stamp.bad{background:var(--coral);color:#fff}
+  .tc-body{padding:10px}
+  .tc-name{font-weight:900;font-size:16px;text-transform:uppercase}
+  .sticker-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .st{font-size:10.5px;font-weight:800;padding:2px 7px;border:2px solid var(--ink);border-radius:5px;background:#fff}
+  .st.bl{background:var(--blue);color:#fff}
+  .st.ok{background:var(--mint)}
+  .st.bad{background:var(--coral);color:#fff}
+  .side{padding:14px;background:var(--white)}
+  .side h2{margin:0 0 8px;font-size:15px;font-weight:900;text-transform:uppercase}
+  .r-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;padding:4px 6px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-weight:700;font-size:11.5px}
+  .r-row img{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink)}
+  .it-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .it-tag{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--ink);border-radius:6px;padding:3px 6px;background:#fff;font-size:11px;font-weight:700}
+  .it-tag img{width:20px;height:20px}
+</style>
+</head>
+<body>
+<header class="nb">
+  <h1>⚡ Coach Drafts · Pop!</h1>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">TRYHARD</button><button data-mode="variado">VARIADO</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</header>
+<div class="layout">
+  <div>
+    <div id="draftArea" class="nb draft-strip"></div>
+    <div id="champsArea" class="pop-grid"></div>
+  </div>
+  <aside id="buildArea" class="nb side"></aside>
+</div>
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '07',
+  renderDraft: function(d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div class="team-im"><span>Aliados:</span>' + d.allies.map(function(a){ return '<img src="'+a.icon+'">'; }).join('') + '</div>' +
+      '<div class="team-im"><span>Rivales:</span>' + d.enemies.map(function(e){ return '<img class="'+(e.isOpp?'opp':'')+'" src="'+e.icon+'">'; }).join('') + '</div>';
+  },
+  renderChampions: function(picks, state, onSelect) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML = picks.map(function(p){
+      var bad = p.wrVsOpp < 47.5;
+      return '<div class="nb tc-card '+(state.selectedId===p.id?'selected':'')+'" data-cid="'+p.id+'">' +
+        '<div class="tc-img"><img src="'+p.splash+'"><div class="stamp '+(bad?'bad':'')+'">'+p.score+'</div></div>' +
+        '<div class="tc-body"><div class="tc-name">'+p.name+'</div>' +
+        '<div class="sticker-row">' +
+          '<span class="st bl">'+p.tierLabel+'</span>' +
+          '<span class="st '+(bad?'bad':'ok')+'">'+p.wrVsOpp.toFixed(1)+'% WR</span>' +
+          '<span class="st">M'+p.masteryLvl+' '+p.masteryPts+'</span>' +
+        '</div>' +
+        '<div style="font-size:11px;font-weight:700;margin-top:6px">'+p.reasons[0].text+'</div></div></div>';
+    }).join('');
+    box.querySelectorAll('[data-cid]').forEach(function(el){
+      el.addEventListener('click', function(){ onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function(p) {
+    document.getElementById('buildArea').innerHTML =
+      '<h2>'+p.name+' vs Malphite</h2>' +
+      '<div style="font-size:11px;font-weight:700;margin-bottom:8px">'+p.runes.stats+'</div>' +
+      p.runes.primary.concat(p.runes.secondary).map(function(r){ return '<div class="r-row"><img src="'+r.icon+'"><span>'+r.name+'</span></div>'; }).join('') +
+      '<h2 style="margin-top:12px">Objetos</h2>' +
+      '<div class="it-wrap">' + p.items.map(function(g){ return g.list.map(function(it){ return '<span class="it-tag"><img src="'+it.icon+'">'+it.name+'</span>'; }).join(''); }).join('') + '</div>';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 · Nordic Slate Zen — LoLApp Themes</title>
+<style>
+  :root{--bg:#1e232b;--panel:#262c36;--card:#2e3643;--border:#3b4556;--text:#e5e9f0;--muted:#9aa5b5;--frost:#88c0d0;--sage:#a3be8c;--sand:#ebcb8b;--rose:#bf616a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:16px 22px 76px}
+  header{max-width:1420px;margin:0 auto 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border-radius:14px;border:1px solid var(--border)}
+  h1{margin:0;font-size:16px;font-weight:600;color:var(--frost)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;background:var(--bg);padding:3px;border-radius:10px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer}
+  .seg button.active{background:var(--card);color:var(--frost)}
+  .chk{font-size:12px;color:var(--text);background:var(--bg);padding:5px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .chk input{accent-color:var(--sage)}
+  .grid{max-width:1420px;margin:0 auto;display:grid;grid-template-columns:250px 1fr 350px;gap:14px}
+  @media(max-width:1120px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
+  h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .sl{display:flex;align-items:center;gap:8px;padding:6px;border-radius:10px;background:var(--card);margin-bottom:6px;font-size:12px}
+  .sl.opp{outline:1.5px solid var(--sand)}
+  .sl img{width:28px;height:28px;border-radius:8px}
+  /* RELAXED CARDS WITH LABELED BREAKDOWN BARS */
+  .zen-list{display:flex;flex-direction:column;gap:10px}
+  .zen-card{background:var(--card);border:1px solid transparent;border-radius:14px;padding:12px;cursor:pointer;transition:.15s}
+  .zen-card:hover{border-color:var(--border)}
+  .zen-card.selected{border-color:var(--frost);background:#323c4a}
+  .zen-top{display:flex;align-items:center;gap:12px}
+  .zen-top img{width:46px;height:46px;border-radius:12px}
+  .zen-name{font-size:15px;font-weight:600}
+  .zen-meta{font-size:11.5px;color:var(--muted)}
+  .zen-score{margin-left:auto;font-size:20px;font-weight:700;color:var(--sage)}
+  .zen-score.bad{color:var(--rose)}
+  .bars-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .b3{font-size:10.5px;color:var(--muted)}
+  .b3 .trk{height:6px;border-radius:999px;background:var(--bg);margin-top:3px;overflow:hidden}
+  .b3 .fil{height:100%;border-radius:999px}
+  .r-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:12px}
+  .r-row img{width:24px;height:24px;border-radius:50%}
+  .it-grp{margin-top:10px}
+  .it-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .it-c{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:9px;background:var(--card);font-size:11px}
+  .it-c img{width:22px;height:22px;border-radius:5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coach Drafts · Nordic Zen</h1>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">Tryhard</button><button data-mode="variado">Variado</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Usar maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</header>
+<div class="grid">
+  <section class="panel"><h2>Draft · Top</h2><div id="draftArea"></div></section>
+  <section class="panel"><h2>Recomendaciones con desglose</h2><div id="champsArea" class="zen-list"></div></section>
+  <aside class="panel"><h2>Runas y Objetos</h2><div id="buildArea"></div></aside>
+</div>
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '08',
+  renderDraft: function(d) {
+    document.getElementById('draftArea').innerHTML =
+      d.allies.map(function(a){ return '<div class="sl"><img src="'+a.icon+'"><span>'+a.name+'</span></div>'; }).join('') +
+      '<div style="margin:10px 0 6px;font-size:11px;color:var(--sand);font-weight:600">Rivales</div>' +
+      d.enemies.map(function(e){ return '<div class="sl '+(e.isOpp?'opp':'')+'"><img src="'+e.icon+'"><span>'+e.name+(e.isOpp?' · Línea':'')+'</span></div>'; }).join('');
+  },
+  renderChampions: function(picks, state, onSelect) {
+    var box = document.getElementById('champsArea');
+    box.innerHTML = picks.map(function(p){
+      var bad = p.wrVsOpp < 47.5;
+      return '<div class="zen-card '+(state.selectedId===p.id?'selected':'')+'" data-cid="'+p.id+'">' +
+        '<div class="zen-top"><img src="'+p.icon+'"><div><div class="zen-name">'+p.name+' <span style="font-size:11px;color:var(--frost)">'+p.tierLabel+'</span></div>' +
+        '<div class="zen-meta">'+p.wrVsOpp.toFixed(1)+'% WR vs Malphite · M'+p.masteryLvl+' ('+p.masteryPts+') · '+p.reasons[0].text+'</div></div>' +
+        '<div class="zen-score '+(bad?'bad':'')+'">'+p.score+'</div></div>' +
+        '<div class="bars-3">' +
+          '<div class="b3">Matchup '+p.sub.matchup+'<div class="trk"><div class="fil" style="width:'+p.sub.matchup+'%;background:'+(bad?'var(--rose)':'var(--sage)')+'"></div></div></div>' +
+          '<div class="b3">Equipo '+p.sub.comp+'<div class="trk"><div class="fil" style="width:'+p.sub.comp+'%;background:var(--frost)"></div></div></div>' +
+          '<div class="b3">Tier OP.GG '+p.sub.tier+'<div class="trk"><div class="fil" style="width:'+p.sub.tier+'%;background:var(--sand)"></div></div></div>' +
+        '</div></div>';
+    }).join('');
+    box.querySelectorAll('[data-cid]').forEach(function(el){
+      el.addEventListener('click', function(){ onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function(p) {
+    document.getElementById('buildArea').innerHTML =
+      '<div style="font-weight:700;font-size:15px;margin-bottom:4px">'+p.name+' vs Malphite</div>' +
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:10px">'+p.runes.stats+'</div>' +
+      p.runes.primary.concat(p.runes.secondary).map(function(r){ return '<div class="r-row"><img src="'+r.icon+'"><span>'+r.name+'</span></div>'; }).join('') +
+      p.items.map(function(g){ return '<div class="it-grp"><div style="font-size:11px;color:var(--frost)">'+g.title+'</div><div class="it-row">'+g.list.map(function(it){ return '<span class="it-c"><img src="'+it.icon+'">'+it.name+'</span>'; }).join('')+'</div></div>'; }).join('');
+  }
+});
+</script>
+</body>
+</html>

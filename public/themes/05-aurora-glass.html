@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 · Aurora Glassmorphism — LoLApp Themes</title>
+<style>
+  :root{--text:#f8fafc;--muted:#cbd5e1;--glass:rgba(255,255,255,.09);--border:rgba(255,255,255,.2)}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:16px 20px 72px;background:radial-gradient(circle at 12% 18%,rgba(56,189,248,.42),transparent 42%),radial-gradient(circle at 86% 12%,rgba(168,85,247,.42),transparent 40%),radial-gradient(circle at 50% 90%,rgba(45,212,191,.3),transparent 45%),#0b1120}
+  .glass{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+  header{max-width:1460px;margin:0 auto 14px;padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:999px;padding:3px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-weight:600;font-size:12px;cursor:pointer}
+  .seg button.active{background:rgba(255,255,255,.22);color:#fff}
+  .chk{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.15);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .dock{max-width:1460px;margin:0 auto 14px;padding:10px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+  .dock-team{display:flex;align-items:center;gap:6px}
+  .dock-team img{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.45)}
+  .dock-team img.opp{border-color:#fde047}
+  .grid{max-width:1460px;margin:0 auto;display:grid;grid-template-columns:1fr 360px;gap:14px}
+  @media(max-width:1080px){.grid{grid-template-columns:1fr}}
+  /* BENTO GRID */
+  .bento-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:700px){.bento-top{grid-template-columns:1fr}}
+  .bento-big{position:relative;height:185px;border-radius:18px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:transform .16s}
+  .bento-big:hover{transform:translateY(-2px)}
+  .bento-big.selected,.bento-sm.selected{box-shadow:0 0 0 2px #38bdf8,0 12px 30px rgba(56,189,248,.3)}
+  .bento-big img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+  .bento-big .ov{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,rgba(11,17,32,.9) 5%,rgba(11,17,32,.25) 70%)}
+  .bento-sm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .bento-sm{padding:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
+  .bento-sm img{width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.3)}
+  .score-pill{margin-left:auto;padding:6px 11px;border-radius:12px;background:rgba(45,212,191,.22);border:1px solid rgba(45,212,191,.45);font-weight:800;font-size:15px}
+  .score-pill.bad{background:rgba(244,63,94,.25);border-color:rgba(244,63,94,.5)}
+  .side{padding:16px}
+  .r-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+  .r-p{display:flex;align-items:center;gap:6px;padding:5px;border-radius:10px;background:rgba(0,0,0,.22);font-size:11px}
+  .r-p img{width:22px;height:22px;border-radius:50%}
+  .it-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .it-p{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:999px;background:rgba(0,0,0,.22);font-size:11px}
+  .it-p img{width:22px;height:22px;border-radius:50%}
+</style>
+</head>
+<body>
+<header class="glass">
+  <h1>✦ Coach Drafts · Aurora Glass</h1>
+  <div class="controls">
+    <div class="seg"><button data-mode="tryhard" class="active">Tryhard</button><button data-mode="variado">Variado</button></div>
+    <label class="chk"><input type="checkbox" data-toggle="useMasteries" checked>Maestrías</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoRunes" checked>Auto-runas</label>
+    <label class="chk"><input type="checkbox" data-toggle="autoItems" checked>Auto-objetos</label>
+  </div>
+</header>
+<div id="draftArea" class="dock glass"></div>
+<div class="grid">
+  <div id="champsArea"></div>
+  <aside id="buildArea" class="side glass"></aside>
+</div>
+<script src="./_shared.js"></script>
+<script>
+window.initThemePreview({
+  themeId: '05',
+  renderDraft: function(d) {
+    document.getElementById('draftArea').innerHTML =
+      '<div class="dock-team"><span style="font-size:11.5px;color:var(--muted);margin-right:4px">Tu equipo</span>' + d.allies.map(function(a){ return '<img src="'+a.icon+'" title="'+a.name+'">'; }).join('') + '</div>' +
+      '<div style="font-weight:700;font-size:12px">Top vs Malphite · 16.24.1</div>' +
+      '<div class="dock-team">' + d.enemies.map(function(e){ return '<img class="'+(e.isOpp?'opp':'')+'" src="'+e.icon+'" title="'+e.name+'">'; }).join('') + '<span style="font-size:11.5px;color:var(--muted);margin-left:4px">Rivales</span></div>';
+  },
+  renderChampions: function(picks, state, onSelect) {
+    var box = document.getElementById('champsArea');
+    var top2 = picks.slice(0,2);
+    var rest = picks.slice(2);
+    box.innerHTML =
+      '<div class="bento-top">' + top2.map(function(p, i){
+        return '<div class="bento-big '+(state.selectedId===p.id?'selected':'')+'" data-cid="'+p.id+'">' +
+          '<img src="'+p.splash+'"><div class="ov"><div style="display:flex;justify-content:space-between;align-items:flex-end">' +
+          '<div><div style="font-size:11px;color:#7dd3fc;font-weight:700">#'+(i+1)+' · '+p.tierLabel+' OP.GG</div><div style="font-size:21px;font-weight:800">'+p.name+'</div><div style="font-size:12px;color:#e2e8f0">'+p.wrVsOpp.toFixed(1)+'% WR vs Malphite · M'+p.masteryLvl+'</div></div>' +
+          '<div class="score-pill">'+p.score+'</div></div></div></div>';
+      }).join('') + '</div>' +
+      '<div class="bento-sm-grid">' + rest.map(function(p){
+        var bad = p.wrVsOpp < 47.5;
+        return '<div class="glass bento-sm '+(state.selectedId===p.id?'selected':'')+'" data-cid="'+p.id+'">' +
+          '<img src="'+p.icon+'"><div><div style="font-weight:700;font-size:13.5px">'+p.name+' <span style="font-size:11px;color:#7dd3fc">'+p.tierLabel+'</span></div>' +
+          '<div style="font-size:11.5px;color:'+(bad?'#fda4af':'#a7f3d0')+'">'+p.wrVsOpp.toFixed(1)+'% WR · M'+p.masteryLvl+' ('+p.masteryPts+')</div></div>' +
+          '<div class="score-pill '+(bad?'bad':'')+'">'+p.score+'</div></div>';
+      }).join('') + '</div>';
+    box.querySelectorAll('[data-cid]').forEach(function(el){
+      el.addEventListener('click', function(){ onSelect(Number(el.getAttribute('data-cid'))); });
+    });
+  },
+  renderBuild: function(p) {
+    document.getElementById('buildArea').innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px"><img src="'+p.icon+'" style="width:44px;height:44px;border-radius:14px"><div><div style="font-size:16px;font-weight:800">'+p.name+' vs Malphite</div><div style="font-size:11px;color:#bae6fd">'+p.runes.stats+'</div></div></div>' +
+      '<div class="r-grid">' + p.runes.primary.concat(p.runes.secondary).map(function(r){ return '<div class="r-p"><img src="'+r.icon+'"><span>'+r.name+'</span></div>'; }).join('') + '</div>' +
+      '<div style="font-size:11px;font-weight:700;color:#cbd5e1;margin-top:8px">Objetos OP.GG</div>' +
+      '<div class="it-row">' + p.items.map(function(g){ return g.list.map(function(it){ return '<span class="it-p"><img src="'+it.icon+'">'+it.name+'</span>'; }).join(''); }).join('') + '</div>';
+  }
+});
+</script>
+</body>
+</html>

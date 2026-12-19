@@ -128,6 +128,34 @@ function buildChampionsCatalog(version, ddChamps, merakiChamps) {
       difficulty: dd.info?.difficulty ? Math.min(3, Math.ceil(dd.info.difficulty / 3.5)) : 2
     };
 
+    const ds = dd.stats || {};
+    const baseStats = {
+      hp: Math.round(Number(m?.stats?.health?.flat ?? ds.hp ?? 0)),
+      ms: Math.round(Number(m?.stats?.movespeed?.flat ?? ds.movespeed ?? 0)),
+      range: Math.round(Number(m?.stats?.attackRange?.flat ?? ds.attackrange ?? 0)),
+      armor: Math.round(Number(m?.stats?.armor?.flat ?? ds.armor ?? 0)),
+      mr: Math.round(Number(m?.stats?.magicResistance?.flat ?? ds.spellblock ?? 0)),
+      ad: Math.round(Number(m?.stats?.attackDamage?.flat ?? ds.attackdamage ?? 0))
+    };
+
+    const abilityCooldowns = [];
+    for (const k of ['Q', 'W', 'E', 'R']) {
+      const ab = m?.abilities?.[k]?.[0];
+      const vals = ab?.cooldown?.modifiers?.[0]?.values;
+      if (Array.isArray(vals) && vals.length > 0) {
+        const nums = vals.map(Number).filter((n) => Number.isFinite(n) && n > 0);
+        if (nums.length > 0) {
+          abilityCooldowns.push({
+            key: k,
+            name: ab.name || k,
+            cd1: Math.round(nums[0] * 10) / 10,
+            cdMax: Math.round(nums[nums.length - 1] * 10) / 10,
+            damageType: ab.damageType || null
+          });
+        }
+      }
+    }
+
     const champ = {
       id,
       key: dd.id,
@@ -139,6 +167,8 @@ function buildChampionsCatalog(version, ddChamps, merakiChamps) {
       adaptiveType: m?.adaptiveType || inferAdaptiveFromTags(tags),
       attackType: m?.attackType || (tags.includes('Marksman') || tags.includes('Mage') ? 'RANGED' : 'MELEE'),
       attributeRatings: ratings,
+      baseStats,
+      abilityCooldowns,
       iconUrl: `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${dd.id}.png`
     };
 

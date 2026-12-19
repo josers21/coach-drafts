@@ -423,3 +423,22 @@ export async function applyItemSet(summonerId, { title, championId, blocks }, cu
   await lcuRequest('PUT', endpoint, nextPayload, customLolPath);
   return newSet;
 }
+
+export async function getRecentMatches(count = 5, customLolPath = '') {
+  const safeEnd = Math.max(0, Math.min(19, Number(count || 5) - 1));
+  const res = await lcuRequest(
+    'GET',
+    `/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=${safeEnd}`,
+    null,
+    customLolPath
+  );
+  const games = res.data?.games?.games || (Array.isArray(res.data?.games) ? res.data.games : []);
+  return Array.isArray(games) ? games.slice(0, count) : [];
+}
+
+export async function getMatchDetails(gameId, customLolPath = '') {
+  const id = Number(gameId);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const res = await lcuRequest('GET', `/lol-match-history/v1/games/${id}`, null, customLolPath);
+  return res.data && typeof res.data === 'object' ? res.data : null;
+}

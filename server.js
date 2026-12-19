@@ -19,11 +19,16 @@ import {
   getChampSelectSession,
   getRecommendedRunesFromLcu,
   applyRunePage,
-  applyItemSet
+  applyItemSet,
+  getRecentMatches,
+  getMatchDetails
 } from './src/lcu.js';
 import { recommendPicks } from './src/recommender.js';
 import { resolveBuild } from './src/builds.js';
 import { fetchOpggMatchupBuild, fetchOpggCounters, fetchOpggTierList } from './src/opgg.js';
+import { buildMatchupInsights } from './src/matchupInsights.js';
+import { fetchLiveGameSnapshot, buildDemoLiveGame } from './src/liveGame.js';
+import { buildPostGameSummary } from './src/postGame.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -45,10 +50,40 @@ const runtimeState = {
   masteries: {},
   masteriesLoadedAt: 0,
   liveDraft: null,
+  liveGame: null,
+  missedLiveTicks: 0,
+  wasInGame: false,
+  lastMatchEndedAt: 0,
+  lastPostGameId: 0,
+  postGameCache: new Map(),
   lastAutoApplied: null,
   appliedSignature: '',
-  isPolling: false
+  isPolling: false,
+  isPollingGame: false
 };
+
+const POST_GAME_CACHE_TTL_MS = 30 * 1000;
+
+async function refreshLatestPostGameId(attempts = [0, 4000, 9000]) {
+  for (const delayMs of attempts) {
+    if (delayMs > 0) {
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+    try {
+      const settings = loadSettings();
+      const recent = await getRecentMatches(1, settings.customLolPath);
+      const newestId = Number(recent?.[0]?.gameId || 0);
+      if (newestId > 0 && newestId !== runtimeState.lastPostGameId) {
+        runtimeState.lastPostGameId = newestId;
+        runtimeState.postGameCache.delete('latest');
+        return newestId;
+      }
+    } catch {
+      // Ignore transient LCU match-history delay right after Nexus explodes
+    }
+  }
+  return runtimeState.lastPostGameId;
+}
 
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
@@ -206,10 +241,68 @@ async function pollLcuTick() {
   }
 }
 
+async function pollLiveGameTick() {
+  if (runtimeState.isPollingGame) return;
+  runtimeState.isPollingGame = true;
+  try {
+    const staticData = getStaticData();
+    if (!staticData) return;
+
+    const snapshot = await fetchLiveGameSnapshot(staticData);
+    if (snapshot && snapshot.inGame) {
+      runtimeState.missedLiveTicks = 0;
+      runtimeState.liveGame = snapshot;
+
+      if (snapshot.gameEnded) {
+        runtimeState.wasInGame = false;
+        runtimeState.lastMatchEndedAt = Date.now();
+        runtimeState.liveGame = null;
+        runtimeState.postGameCache.clear();
+        refreshLatestPostGameId([1500, 5000, 10000]).catch(() => {});
+      } else {
+        runtimeState.wasInGame = true;
+      }
+    } else if (runtimeState.liveGame) {
+      runtimeState.missedLiveTicks++;
+      if (runtimeState.missedLiveTicks >= 3) {
+        runtimeState.liveGame = null;
+        runtimeState.missedLiveTicks = 0;
+        if (runtimeState.wasInGame) {
+          runtimeState.wasInGame = false;
+          runtimeState.lastMatchEndedAt = Date.now();
+          runtimeState.postGameCache.clear();
+          refreshLatestPostGameId([0, 4000, 9000]).catch(() => {});
+        }
+      }
+    } else {
+      runtimeState.missedLiveTicks = 0;
+    }
+  } catch {
+    if (runtimeState.liveGame) {
+      runtimeState.missedLiveTicks++;
+      if (runtimeState.missedLiveTicks >= 3) {
+        runtimeState.liveGame = null;
+        runtimeState.missedLiveTicks = 0;
+        if (runtimeState.wasInGame) {
+          runtimeState.wasInGame = false;
+          runtimeState.lastMatchEndedAt = Date.now();
+          runtimeState.postGameCache.clear();
+          refreshLatestPostGameId([0, 4000, 9000]).catch(() => {});
+        }
+      }
+    }
+  } finally {
+    runtimeState.isPollingGame = false;
+  }
+}
+
 function serveStaticFile(reqPath, res) {
   const safePath = reqPath === '/' ? '/index.html' : reqPath;
   const normalized = path.normalize(safePath).replace(/^(\.\.[/\\])+/, '');
-  const filePath = path.join(PUBLIC_DIR, normalized);
+  let filePath = path.join(PUBLIC_DIR, normalized);
+  if (filePath.startsWith(PUBLIC_DIR) && fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  }
   if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('No encontrado');
@@ -234,8 +327,77 @@ async function handleApi(req, res, url) {
       summoner: runtimeState.summoner,
       masteryCount: Object.keys(runtimeState.masteries).length,
       liveDraft: runtimeState.liveDraft,
+      inGame: Boolean(runtimeState.liveGame),
+      gameTime: runtimeState.liveGame?.gameTime || 0,
+      lastPostGameId: runtimeState.lastPostGameId || 0,
+      lastMatchEndedAt: runtimeState.lastMatchEndedAt || 0,
       lastAutoApplied: runtimeState.lastAutoApplied
     });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/post-game') {
+    if (!staticData) return sendJson(res, 503, { error: 'Datos estáticos cargándose...' });
+    if (!runtimeState.lcuConnected) {
+      return sendJson(res, 200, {
+        available: false,
+        reason: 'Abre el cliente de League of Legends para cargar el resumen de tus partidas.'
+      });
+    }
+
+    const requestedGameId = Number(url.searchParams.get('gameId') || 0);
+    const cacheKey = requestedGameId > 0 ? `game_${requestedGameId}` : 'latest';
+    const cached = runtimeState.postGameCache.get(cacheKey);
+    if (cached && (Date.now() - cached.savedAt) < POST_GAME_CACHE_TTL_MS) {
+      return sendJson(res, 200, cached.data);
+    }
+
+    try {
+      const settings = loadSettings();
+      const recentList = await getRecentMatches(5, settings.customLolPath);
+      if (!recentList.length) {
+        return sendJson(res, 200, {
+          available: false,
+          reason: 'No se encontraron partidas recientes en tu historial.'
+        });
+      }
+
+      const targetGameId = requestedGameId > 0 ? requestedGameId : Number(recentList[0].gameId);
+      const newestId = Number(recentList[0].gameId || 0);
+      if (newestId > 0) runtimeState.lastPostGameId = newestId;
+
+      const fullGame = await getMatchDetails(targetGameId, settings.customLolPath);
+      if (!fullGame) {
+        return sendJson(res, 200, {
+          available: false,
+          reason: 'El cliente aún no ha guardado los detalles de esta partida. Inténtalo en unos segundos.'
+        });
+      }
+
+      const summary = buildPostGameSummary(fullGame, runtimeState.summoner, staticData, recentList);
+      if (!summary) {
+        return sendJson(res, 200, {
+          available: false,
+          reason: 'No se pudo procesar el resumen de esta partida.'
+        });
+      }
+
+      runtimeState.postGameCache.set(cacheKey, { savedAt: Date.now(), data: summary });
+      return sendJson(res, 200, summary);
+    } catch (err) {
+      return sendJson(res, 200, {
+        available: false,
+        reason: `No se pudo leer el historial del cliente (${err.message}).`
+      });
+    }
+  }
+
+  if (req.method === 'GET' && pathname === '/api/live-game') {
+    if (!staticData) return sendJson(res, 503, { error: 'Datos estáticos cargándose...' });
+    if (url.searchParams.get('demo') === '1') {
+      const demo = await buildDemoLiveGame(staticData);
+      return sendJson(res, 200, demo);
+    }
+    return sendJson(res, 200, runtimeState.liveGame || { inGame: false });
   }
 
   if (req.method === 'GET' && pathname === '/api/static') {
@@ -315,7 +477,7 @@ async function handleApi(req, res, url) {
     if (!champ) return sendJson(res, 404, { error: 'Campeón no encontrado' });
     const opp = opponentId ? staticData.championsById[opponentId] : null;
 
-    const [lcuRecs, opggBuild] = await Promise.all([
+    const [lcuRecs, opggBuild, opggCounters] = await Promise.all([
       runtimeState.lcuConnected
         ? getRecommendedRunesFromLcu(championId, role, settings.customLolPath)
         : Promise.resolve([]),
@@ -324,7 +486,8 @@ async function handleApi(req, res, url) {
         role,
         opponentKey: opp?.key || '',
         staticData
-      })
+      }),
+      opp ? fetchOpggCounters({ opponentKey: opp.key, role, staticData }) : Promise.resolve({})
     ]);
 
     const resolved = resolveBuild({
@@ -338,7 +501,15 @@ async function handleApi(req, res, url) {
       opggBuild
     });
     if (!resolved) return sendJson(res, 404, { error: 'Campeón no encontrado' });
-    return sendJson(res, 200, resolved);
+    const matchupInsights = buildMatchupInsights({
+      champ,
+      opp,
+      role,
+      theirTeamIds: body.theirTeamIds || [],
+      opggCounterEntry: opp ? (opggCounters?.[championId] || null) : null,
+      staticData
+    });
+    return sendJson(res, 200, { ...resolved, matchupInsights });
   }
 
   if (req.method === 'GET' && pathname === '/api/custom-builds') {
@@ -417,6 +588,8 @@ async function start() {
 
   await pollLcuTick();
   setInterval(pollLcuTick, 1500);
+  await pollLiveGameTick();
+  setInterval(pollLiveGameTick, 2500);
 }
 
 start();
